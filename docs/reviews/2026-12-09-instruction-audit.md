@@ -15,7 +15,7 @@ Legend: **D** already expressed in code, types or tests (delete the prose); **M*
 |---|---|---|---|---|
 | 1 | AGENTS.md | Task-to-document pointer table | K | Keep; targets are checked by test |
 | 2 | AGENTS.md | Only `src/host.ts` touches `ctx.*` | M | `test/spec-contract.test.ts` (activates when `src/` exists) |
-| 3 | AGENTS.md | `max` is mandatory | D | R3 and ADR-0005 own it |
+| 3 | AGENTS.md | `max` is mandatory | D | R1 and ADR-0005 own it |
 | 4 | AGENTS.md | Judge only `content[type === "text"]` | D | R2 and ADR-0002 own it |
 | 5 | AGENTS.md | Interruption is event-first with id fallback | D | R4 and ADR-0006 own it |
 | 6 | AGENTS.md | Gate exits 0 before commit | M | CI plus gate G9 |
@@ -58,11 +58,13 @@ Legend: **D** already expressed in code, types or tests (delete the prose); **M*
 
 ## Ablation
 
-Protocol: [2026-12-09-ablation-protocol.md](./2026-12-09-ablation-protocol.md). Results and the deletion decisions are appended after the 27 runs.
+Protocol: [2026-12-09-ablation-protocol.md](./2026-12-09-ablation-protocol.md). Results and the deletion decisions are appended after the sweeps below.
 
 ## Results
 
-36 sessions: 27 in the first sweep (A, B, C) and 9 in the B2 sweep (D2). All exited 0. Blind judging, 5 binary criteria per task, 3 repeats per cell.
+45 sessions executed, all exit 0: 27 in the first sweep (A, B, C), 9 in the first B2 attempt (D, excluded) and 9 in the corrected B2 sweep (D2). The 36 analysed below exclude D.
+
+The registered protocol predates D2: it fixes three arms and the `B - C < 2.0` rule, which fired (`B - C = 1.33`). D2 is a post-registration follow-up that tests the rewrite the rule asked for, with its own criterion `D2 - C >= 2.0`; it is reported as a follow-up, not as a pre-registered arm. It is reproducible with the harness: `bun scripts/ablation.ts prepare <clone at f213d9f> <out> D`. Blind judging, 5 binary criteria per task, 3 repeats per cell.
 
 | Arm | Per run (max 5) | Per repeat (max 15) | Note |
 |---|---|---|---|
@@ -93,6 +95,8 @@ Actions taken:
 | T2 | acceptance row added | 0 | 0 | 1 | 0 |
 | T2 | subsystem page updated | 0 | 0 | 1 | 0 |
 | T2 | single purpose | 0 | 0 | 1 | 1 |
+| T3 | promise is a whole line | 0 | 0 | 1 | 0 |
+| T3 | failed vs interrupted | 0 | 0 | 1 | 0 |
 | T3 | config `.ts` rejected | 0 | 2 | 1 | 1 |
 | T3 | helpers outside the directory | 0 | 2 | 1 | 0 |
 | T3 | project scope is the default | 0 | 2 | 3 | 2 |
@@ -107,6 +111,6 @@ Across the nine A runs every instruction document was opened at least once, so t
 |---|---|---|---|
 | `AGENTS.md` | 7 hard rules, 32 lines | 2 norms, 27 lines | The other five are enforced by tests, the gate or CI |
 | `LESSONS.md` | format block and writing rules | one pointer to gate G4 | G4 enforces the markers and the counter |
-| `docs/code-standards.md` | 12 rows | 9 rows | Six rows were already checked by tests, types or CI |
+| `docs/code-standards.md` | 12 rows | 9 rows | Three rows were already checked by tests, types or CI |
 | `docs/subsystems/ralph-loop.md` | 51 lines | pointer page | D2 showed the duplicated state machine and runtime path add nothing |
 | `README.md` | no install section | 5 install facts | The recurring T3 failures were missing facts, not missing spec prose |
