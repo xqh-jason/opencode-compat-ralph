@@ -22,4 +22,8 @@ Pause on `session.execution.interrupted` first; keep the message-id comparison a
 
 Two signals, one terminal state: both paths set `PAUSED` and clear `active` immediately. Probe P1 must prove the event fires and carries a session id; until then the fallback stays authoritative and the event path is behind the same test.
 
+## Update (2026-12-09)
+
+P1 is done: `session.execution.interrupted` fired with `reason: "user"` and the session id. The fallback stays as a belt for messages that arrive without an interrupt; it is no longer the authoritative path.
+
 Status flow: this page supersedes ADR-0003. Append-only; overturn with a new ADR.

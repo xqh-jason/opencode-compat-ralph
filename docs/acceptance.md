@@ -1,6 +1,6 @@
 # Acceptance table
 
-One row per requirement. "Evidence" points at a path inside this repo or a runnable command; "Open" rows point at where the evidence will live.
+One row per invariant, probe and milestone sub-item. Behaviour requirements R1–R11 are exercised by the M1 test rows rather than duplicated here. "Evidence" points at a path or a runnable command; "Open" rows name where the proof will live.
 
 | Requirement ID | How to verify | Evidence | Status |
 |---|---|---|---|
@@ -11,14 +11,17 @@ One row per requirement. "Evidence" points at a path inside this repo or a runna
 | P3 | Command `execute` argument shape recorded | `docs/probes/p3-command.md` | Locked |
 | P4 | Usage payload fields and event name recorded | `docs/probes/p4-usage.json`, `test/fixtures/p4-usage.jsonl` | Locked |
 | P5 | Storage surface, scan form, persistence and cleanup measured | `docs/probes/p5-storage.md` | Locked |
-| I1–I7 | Each invariant has a test that failed before the fix | `test/invariants/` (planned) | Open |
+| I1–I7 | Each invariant test fails when its guard is disabled and passes when restored | `test/invariants/` (planned) | Open |
 | M1-01 | Six regression fixtures pass: done, max, budget, paused, corrupt state, verify failure | `test/loop.test.ts` (planned) | Open |
 | M1-02 | `session.execution.failed` ends the run as failed and never sends another iteration | `test/loop.test.ts` (planned) | Open |
 | M1-03 | A duplicate `durable.seq` never produces a second send | `test/loop.test.ts` (planned) | Open |
+| M1-04 | A 2.4.x version starts; any other version logs one line and does not start | `test/host-contract.test.ts` (planned) | Open |
+| M1-05 | Every decision emits one structured line matching the R8 schema | `test/log.test.ts` (planned) | Open |
+| M1-06 | `/ralph-cancel` removes the key and logs one `cancelled` line | `test/loop.test.ts` (planned) | Open |
 | M2-01 | Labelled evaluation set of at least 30 cases, 100% correct verdicts | `test/eval/` (planned) | Open |
 | M2-02 | The evaluation set runs on two providers and both reach 100% | `test/eval/` (planned) | Open |
 | M3-01 | Clean-room install plus one scripted session in a fresh directory | `scripts/clean-room.sh` (planned) | Open |
-| M3-02 | Navigation repository lists this project with the same positioning statement | `docs/requirements.md` section 9 (planned); target repository is recorded in Appendix A | Open |
+| M3-02 | Navigation repository lists this project with the same positioning statement | external `xqh-jason/opencode-compat` README.md, planned row and positioning text | Open |
 
 ## Conventions
 

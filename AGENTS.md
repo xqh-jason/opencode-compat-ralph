@@ -12,7 +12,8 @@ This file is an index plus two working norms. Anything a command can check lives
 | Start a new unit of work | [docs/task-brief/_template.md](./docs/task-brief/_template.md) |
 | Record a decision that should not be re-litigated | [docs/decisions/](./docs/decisions/) |
 | See what is still unverified | [open-questions.md](./open-questions.md) |
-| Review someone else's change | [docs/process.md](./docs/process.md), [docs/nightly-review.md](./docs/nightly-review.md) |
+| Review someone else's change | [docs/process.md](./docs/process.md), [docs/nightly-review.md](./docs/nightly-review.md), [docs/reviews/](./docs/reviews/) |
+| Check what is proven and what is still open | [docs/acceptance.md](./docs/acceptance.md) |
 
 ## Working norms
 

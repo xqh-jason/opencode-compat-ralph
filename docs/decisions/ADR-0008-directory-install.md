@@ -23,4 +23,8 @@ Ship a directory whose entry files export `default { id, setup }`. Shared module
 
 The repository layout must keep `host` code and helpers out of the plugin directory. The install check at M3 must cover a copied directory, and a second check must be added once the npm path is measured.
 
+## Update (2026-12-09)
+
+P6 measured the loader: it reads `*.ts` directly in the plugins directory and does not recurse. Helpers can therefore live in `plugins/lib/` (inside the directory, one level down) or outside it; only top-level files are plugins. The entry-file rule stands.
+
 Status flow: append-only; overturn with a new ADR.

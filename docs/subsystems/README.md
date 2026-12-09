@@ -10,7 +10,6 @@ One page per subsystem. This table only routes; the responsibility column stays 
 
 1. Copy [_template.md](./_template.md) to `<subsystem>.md`; keep the six sections in order and do not add or drop any.
 2. Add a row to the table above and point the page column at the new file.
-3. Unsure what a section should say? Read the shape in [_example.md](./_example.md) first.
 
 ## Conventions
 

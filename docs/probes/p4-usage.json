@@ -1,6 +1,6 @@
 {
   "event": "session.usage.updated",
-  "trace": "../test/fixtures/p4-usage.jsonl",
+  "trace": "../../test/fixtures/p4-usage.jsonl",
   "observed": "2026-12-09",
   "host": "OpenCode 2.4.5",
   "dataShape": {

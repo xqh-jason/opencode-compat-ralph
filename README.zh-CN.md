@@ -6,7 +6,7 @@
 
 `/ralph` 会把同一段 prompt 反复喂回同一个会话，直到模型报告完成、触达迭代上限，或你插话为止。它是 `ralph-loop` 插件里 "Ralph Wiggum" 循环的重写版，不是原文件翻译。
 
-**状态：** 预发布。等价性 spike 与五个宿主探针已实测并留档于 [docs/probes/](./docs/probes/)；打包版本（M1）开发中，尚未发布到 npm。
+**状态：** 预发布。五个宿主探针已实测并留档于 [docs/probes/](./docs/probes/)；打包版本（M1）开发中，尚未发布到 npm。
 
 ## 为什么是重写
 
@@ -40,7 +40,7 @@ RALPH max=5 <task>
 - 本地安装是把插件目录拷进 `<project>/.opencode/plugins/`；该目录下每个 `*.ts` 文件都会被当作插件加载。
 - 共享模块必须放在该目录之外，否则加载器会把它当插件并报加载错误。
 - 配置里 `plugin` 指向 `.ts` 文件会被拒绝：`configured plugin path must be a directory`。
-- 默认是项目级；全局副本只保留显式 `RALPH` 前缀开关。
+- 默认是项目级；全局副本能加载，但暂不推荐。
 - npm 包安装到 M3 才验证。
 
 ## 工作原理

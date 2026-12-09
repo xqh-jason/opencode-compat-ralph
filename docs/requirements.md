@@ -42,7 +42,7 @@ strings -a "$(readlink -f "$(which opencode)")" | grep -oE 'session\.[a-z.]+' | 
 
 ## 2. Observed contract, OpenCode 2.4.5
 
-Measured on the installed 2.4.5 binary on 2026-12-09. Counts are string occurrences, a proxy for registered constants; a real event constant appears roughly 11 to 19 times.
+Measured on the installed 2.4.5 binary on 2026-12-09. Counts are string occurrences, a proxy for registered constants. The four `execution.*` constants appear 11 to 19 times; other live constants can be lower (`usage.updated` = 3), so the count alone does not separate a real constant from a legacy string.
 
 | Constant | Count | Status |
 |---|---|---|
@@ -54,9 +54,9 @@ Measured on the installed 2.4.5 binary on 2026-12-09. Counts are string occurren
 | `session.usage.recorded` | 3 | not emitted in any observed run |
 | `session.context` | 12 | observed |
 | `session.synthetic` | 19 | observed |
-| `session.inbox.enqueued` / `.delivered` | 7 constants | observed; `data` carries `sessionID`, `inboxID`, and for enqueued an `item` |
-| `session.step.started` / `.ended` / `.failed` / `.first-token` / `.streamed` | 5 constants | observed; the live name is `first-token`, not `first` |
-| `session.tool.called` / `.success` / `.failed` / `.durable` / `.input.*` / `.progress` | 8 constants | observed; payloads not analyzed |
+| `session.inbox.enqueued` / `.delivered` | 7 | seven distinct constants; enqueued and delivered observed |
+| `session.step.started` / `.ended` / `.failed` / `.first-token` / `.streamed` | 5 | five distinct constants, all observed; the live name is `first-token` |
+| `session.tool.called` / `.success` / `.failed` / `.durable` / `.input.*` / `.progress` | 8 | eight distinct constants; payloads not analyzed |
 | `session.text.started` / `.delta` / `.ended`, `session.reasoning.*` | — | observed; delta payloads are not in the committed trace |
 | `session.idle` | 2 | **not an event constant**; treat as a legacy string unless P1 proves otherwise |
 
@@ -67,10 +67,9 @@ Consequences for the design:
 - No requirement may name `session.idle`.
 - Session lifecycle events carry `durable.seq`, monotonic per session; `usage.updated`, `text.delta`, `reasoning.delta` and `tool.progress` carry no `durable` field. De-duplicate on `durable.seq` where it exists.
 - The envelope is `{ id, created, type, durable?: { aggregateID, seq, version }, location?: { directory }, metadata?, data }`; `created` is epoch milliseconds. `durable.version` was 1 except for `session.instructions.updated` (2).
-- The project plugin scope is `<project>/.opencode/plugins/*.ts`; every `*.ts` file there is loaded as a plugin, so shared modules must live elsewhere.
-- `ctx.storage` is project-scoped, not session-scoped; it has `get/set/remove/scan`, no compare-and-set and no TTL. `scan` requires `{ prefix }`.
-- The server runtime is Bun 1.4.4. The installed authoring package is a different generation and is not a contract.
-- Details: [probes/p1-events.md](./probes/p1-events.md), [probes/p2-loading.md](./probes/p2-loading.md), [probes/p4-usage.json](./probes/p4-usage.json), [probes/p5-storage.md](./probes/p5-storage.md).
+- The version gate reads `ctx.app.version` (P6).
+- Plugin loading is flat: `.opencode/plugins/*.ts` are loaded, subdirectories are not (P6).
+- Details: [probes/p1-events.md](./probes/p1-events.md), [probes/p2-loading.md](./probes/p2-loading.md), [probes/p4-usage.json](./probes/p4-usage.json), [probes/p5-storage.md](./probes/p5-storage.md), [probes/p6-app-context.md](./probes/p6-app-context.md).
 
 ## 3. Invariants
 
@@ -78,7 +77,7 @@ Violating any invariant is a release blocker, not a bug to schedule.
 
 | ID | Invariant | Proof artifact |
 |---|---|---|
-| I1 | Every started loop ends within its caps as `done`, `max`, `budget`, `failed` or `paused`; cancel removes the state key and logs `cancelled` instead of persisting a terminal state. | Model-based test over the guard and judge |
+| I1 | Every started loop ends within its caps as `done`, `max`, `budget`, `failed` or `paused`. | Model-based test over the guard and judge |
 | I2 | A duplicated or replayed host event never produces a second send for the same turn. | Fixture with the same event id twice and the same assistant message id twice |
 | I3 | At most one active driver per session, even if the plugin is loaded twice (project and global). There is no compare-and-set, so this is a timestamped lease, and one racing duplicate send is tolerated because I2 makes the send idempotent. | Two-instance fixture sharing one storage directory |
 | I4 | Judging reads only `content[type === "text"]`. Reasoning text can never complete, pause or budget a run. | Fixture whose reasoning contains the promise |
@@ -90,17 +89,17 @@ Violating any invariant is a release blocker, not a bug to schedule.
 
 | ID | Requirement | Evidence artifact |
 |---|---|---|
-| R1 | Entry accepts exactly two forms: the registered `/ralph` command, whose task body arrives as `input.prompt.text`, and a leading `RALPH` message, with a mandatory `max`, an optional `promise`, an optional `verify` and a task body. Anything else gets a usage reply and starts nothing. | Parser table test, including rejecting `max=0`, `max=abc`, and a control word inside the task body |
+| R1 | Entry accepts exactly two forms: the registered `/ralph` command, whose task body arrives as `input.prompt.text`, and a leading `RALPH` message. The grammar is `max` (mandatory), `promise` (default `RALPH_DONE`), `verify` (optional), `tokens=N` (0 disables the token cap, the default) and `wall=<duration>` (default `30m`), plus the task body. Anything else gets a usage reply and starts nothing. | Parser table test, including rejecting `max=0`, `max=abc`, a bad `wall` and a control word inside the task body |
 | R2 | Promise completion: the marker counts only when it is the entire content of one of the last three non-empty lines of the concatenated `text` parts of the final assistant message. | Fixtures: exact last line, line minus three, line minus four, marker with surrounding prose, marker in reasoning only |
 | R3 | A `verify` command runs only after the promise is seen; exit 0 means done, anything else means continue. Its contract is section 5. | Fixture per exit path, plus a hung command test |
 | R4 | Interruption: `session.execution.interrupted` pauses immediately; a new human user message id also pauses. A paused loop sends nothing until a new entry. | Two fixtures, one per signal; assert zero sends |
 | R5 | Idempotency: state records the last handled `durable.seq` and the last judged assistant message id; a repeat of either is ignored. | Duplicate-event fixture |
-| R6 | Caps: iterations, tokens and wall clock, each with a declared formula (section 6). Reaching any cap ends the run with a distinct reason. | Boundary tests at cap minus one, cap, cap plus one |
+| R6 | Caps: iterations (`max`), tokens (`tokens`) and wall clock (`wall`), each with the formula in section 6. Reaching any cap ends the run with a distinct reason. | Boundary tests at cap minus one, cap, cap plus one |
 | R7 | State is versioned, discarded with one log line when corrupt, and ignored after a 24-hour inactivity TTL enforced on read. Storage has no atomicity guarantee beyond a single `set`, and deletion of the session does not delete its keys. Old versions are not migrated before v1. | Corruption fixture, TTL fixture, two consecutive starts |
 | R8 | Observability: every step emits one structured line with fields `session`, `iteration`, `max`, `decision`, `reason`, `tokens`, `elapsedMs`. The exact schema is golden-tested. | Golden log fixture |
 | R9 | Cancellation and cleanup: `/ralph-cancel` removes the state key and logs one `cancelled` line (no persisted terminal state); the plugin's returned cleanup unsubscribes and kills a running `verify` child; stale keys are swept by TTL because session deletion does not remove them. | Cancel fixture; cleanup fixture; storage scan after session delete |
-| R11 | Startup compares the host version with the 2.4.x family; on mismatch it logs one line and refuses to start rather than running untested. | Test with a stubbed version string |
-| R10 | Packaging: the plugin is installed by copying its directory into `<project>/.opencode/plugins/` (or the global plugins directory). Entry files export a default `{ id, setup }`; shared modules live outside the plugins directory because every file there is loaded as a plugin. | P2 transcript plus an install test in a clean directory |
+| R10 | Packaging: the entry file is copied to `<project>/.opencode/plugins/ralph.ts` (or the global plugins directory) and exports `default { id, setup }`. The loader is flat, so helpers go in a subdirectory such as `plugins/lib/` or outside the directory; only top-level `*.ts` files are loaded. | P2 and P6 transcripts plus an install test in a clean directory |
+| R11 | Startup reads `ctx.app.version` and accepts the 2.4.x family only; on mismatch it logs one line and refuses to start rather than running untested. | P6 transcript plus a stubbed `app.version` test |
 
 ## 5. `verify` contract
 
@@ -114,17 +113,17 @@ Violating any invariant is a release blocker, not a bug to schedule.
 ## 6. Cost accounting
 
 - Counters are per session and reset on a new entry: input tokens, output tokens, and cached-read tokens when the payload carries them.
-- Source: `session.usage.updated`, with `session.usage.recorded` as the fallback name if P4 shows the former is not emitted.
-- The token cap compares the sum of input plus output against `tokenBudget`; cached reads are reported but not counted unless P4 shows they are billed separately.
-- Wall clock starts at the first iteration and is measured in process time, not wall time across a restart; a restart with a live state resumes the count from the persisted `startedAt`.
-- If the payload shape is unreadable, I7 applies: log once, continue on iterations plus wall clock.
+- Source: `session.usage.updated`; `session.usage.recorded` was not emitted in any observed run (P4).
+- The token cap compares the sum of input plus output against the `tokens` entry value; `0` disables the cap. Cached reads are reported and not counted.
+- Wall clock is elapsed time from `startedAt`, not CPU time. A restart with a live state resumes the count from the persisted `startedAt`.
+- If the payload shape is unreadable, I7 applies: log once and continue on iterations plus wall clock.
 
 ## 7. Evidence obligations
 
 | ID | What must exist | Why it counts as proof |
 |---|---|---|
 | E1 | Every fixture is a recorded JSONL trace from a real session, committed under `test/fixtures/`, replayed by the fake host. | Proves behaviour against the real event shape rather than a hand-written idea of it |
-| E2 | A fake host that implements only the members listed in section 2, with an injected clock and an injected id source. | Makes tests deterministic and model-free |
+| E2 | A fake host that implements only the `ctx` surface recorded in `p2-loading.md`, with an injected clock and an injected id source. | Makes tests deterministic and model-free |
 | E3 | A differential oracle: the original plugin's promise logic, driven by the same fixtures, must produce the same verdict. | An independent implementation of the same rule |
 | E4 | Vendored types in `types/host.d.ts`, authored from the probe output, plus `tsc --noEmit` in the check command. No import from the skewed package. | Compile-time proof against the contract we actually measured |
 | E5 | A clean-room install: `npm pack`, install into a fresh temporary directory, run one scripted session, assert the R8 log lines. | Proves packaging without this machine's state |
@@ -155,7 +154,7 @@ All five probes ran against OpenCode 2.4.5 on 2026-12-09. They are reproducible 
 | M2 | A labelled evaluation set of at least 30 cases with expected verdicts and a runner; 100% correct, and every miss becomes a `LESSONS.md` entry before the next run |
 | M3 | Clean-room install (E5) on a machine that never had the repo; every README claim backed by a test or an E-artifact; the navigation repository lists this project with the same positioning statement |
 
-Acceptance rows `E8` and `E9` are defined in section 7; `M1-xx`, `M2-01` and `M3-01` are sub-items of the milestones above.
+Acceptance rows `E8` and `E9` are defined in section 7; `M1-xx`, `M2-xx` and `M3-xx` are sub-items of the milestones above.
 
 ## 10. Non-goals
 

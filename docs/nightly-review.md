@@ -24,7 +24,7 @@ The review does not depend on any external file, so the following is the whole p
 
 ## Where results go
 
-By default they are returned to the owner and not committed. If they must be kept, the owner names the path; this page does not presume a directory.
+By default they are returned to the owner. When a review is kept, it goes under `docs/reviews/`; that directory is excluded from the document budget.
 
 ## Conventions
 

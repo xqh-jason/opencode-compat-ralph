@@ -3,7 +3,7 @@
 | Item | Value |
 |---|---|
 | Date | 2026-12-09 |
-| Host | OpenCode 2.4.5 (`opencode --version`), Node v22 launcher, server runtime Bun 1.4.4 |
+| Host | OpenCode 2.4.5 (`opencode --version`). The CLI launcher runs on Node v22; the spawned server reports `process.versions.node` 26.3.0 and Bun 1.4.4 (P2) |
 | Method | Probe plugin in `<project>/.opencode/plugins/probe.ts`; `opencode run --standalone --archived -m opencode-go/deepseek-v4.1-flash "<prompt>"` |
 | Artifact | [../../test/fixtures/p1-events.jsonl](../../test/fixtures/p1-events.jsonl) — one session, 12 events in order |
 | Artifact | [../../test/fixtures/p1-execution-samples.jsonl](../../test/fixtures/p1-execution-samples.jsonl) — `failed` and `interrupted`, each from its own run |
