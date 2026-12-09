@@ -14,7 +14,7 @@ Row shape (placeholder example, not a real entry; append real questions in this 
 | <question: one sentence, with options> | <why it blocks acceptance or scheduling> | <role or person> | Open |
 ```
 
-| Is `durable.seq` monotonic across a host restart? The loop treats a repeated seq with a newer event time as new, but that mitigation is untested against a real restart. | If the counter resets, the loop must not freeze; the current fallback rests on `created`, not on a measurement. | Maintainer | Open |
+| Is `durable.seq` monotonic across a host restart? P7 measured it continues (28 → 30) across two server processes; a reset is still unobserved. | The created-time fallback remains a belt for a future reset, but no reset has been seen. | Maintainer | Decided |
 
 Decided on 2026-12-09:
 
