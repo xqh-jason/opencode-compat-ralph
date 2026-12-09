@@ -68,7 +68,7 @@ Consequences for the design:
 - Session lifecycle events carry `durable.seq`, monotonic per session; `usage.updated`, `text.delta`, `reasoning.delta` and `tool.progress` carry no `durable` field. De-duplicate on `durable.seq` where it exists.
 - The envelope is `{ id, created, type, durable?: { aggregateID, seq, version }, location?: { directory }, metadata?, data }`; `created` is epoch milliseconds. `durable.version` was 1 except for `session.instructions.updated` (2).
 - The version gate reads `ctx.app.version` (P6).
-- Messages sent with `ctx.session.synthetic` do not appear in the context user list (P6); the `prompt` fallback is the only path that can.
+- Messages sent with `ctx.session.synthetic` do not appear in the context user list (P6); the `prompt` fallback has not been measured for the same behaviour.
 - Plugin loading is flat: `.opencode/plugins/*.ts` are loaded, subdirectories are not (P6).
 - Details: [probes/p1-events.md](./probes/p1-events.md), [probes/p2-loading.md](./probes/p2-loading.md), [probes/p4-usage.json](./probes/p4-usage.json), [probes/p5-storage.md](./probes/p5-storage.md), [probes/p6-app-context.md](./probes/p6-app-context.md).
 
@@ -115,7 +115,7 @@ Violating any invariant is a release blocker, not a bug to schedule.
 
 - Counters are per session and reset on a new entry: input tokens, output tokens, and cached-read tokens when the payload carries them.
 - Source: `session.usage.updated`; `session.usage.recorded` was not emitted in any observed run (P4).
-- The token cap compares the sum of input plus output against the `tokens` entry value; `0` disables the cap. Cached reads are reported and not counted.
+- The token cap compares the sum of input plus output against the `tokens` entry value; `0` disables the cap. Cached reads are reported and not counted. The first snapshot after the entry becomes the baseline, so earlier turns are not charged to this loop.
 - Wall clock is elapsed time from `startedAt`, not CPU time. A restart with a live state resumes the count from the persisted `startedAt`.
 - If the payload shape is unreadable, I7 applies: log once and continue on iterations plus wall clock.
 

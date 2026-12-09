@@ -4,6 +4,11 @@
   "origin": "command",
   "messages": [
     {
+      "id": "u0",
+      "type": "user",
+      "text": "/ralph max=5 tokens=100"
+    },
+    {
       "id": "a1",
       "type": "assistant",
       "content": [

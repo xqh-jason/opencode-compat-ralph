@@ -4,6 +4,11 @@
   "origin": "command",
   "messages": [
     {
+      "id": "u0",
+      "type": "user",
+      "text": "/ralph max=2 verify=\"exit 1\""
+    },
+    {
       "id": "a1",
       "type": "assistant",
       "content": [

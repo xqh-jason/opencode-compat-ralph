@@ -102,13 +102,16 @@ export class Loop {
   }
 
   async cancel(sessionID: string): Promise<void> {
-    killVerify(sessionID);
-    try {
-      await this.host.interrupt(sessionID);
-    } catch {}
     const state = await loadState(this.host.storage, sessionID, this.host.now(), (decision, reason) =>
       this.emit(sessionID, null, decision, reason),
     );
+    if (!state) return;
+    killVerify(sessionID);
+    if (state.active) {
+      try {
+        await this.host.interrupt(sessionID);
+      } catch {}
+    }
     await removeState(this.host.storage, sessionID);
     this.emit(sessionID, state, "cancelled", "cancel");
   }
@@ -139,6 +142,7 @@ export class Loop {
     }
     state.lastSent = text;
     state.updatedAt = this.host.now();
+    if (!(await this.stillActive(sessionID))) return true; // cancelled while sending; do not resurrect
     await saveState(this.host.storage, sessionID, state);
     return true;
   }
@@ -155,7 +159,7 @@ export class Loop {
       const tokens = (event.data as { tokens?: { input?: unknown; output?: unknown } }).tokens;
       const input = tokens?.input;
       const output = tokens?.output;
-      if (typeof input !== "number" || typeof output !== "number") {
+      if (typeof input !== "number" || typeof output !== "number" || !Number.isFinite(input) || !Number.isFinite(output)) {
         if (!state.degradeLogged) {
           state.degradeLogged = true;
           state.updatedAt = this.host.now();
@@ -181,7 +185,12 @@ export class Loop {
     );
     if (!state) {
       if (event.type !== "session.execution.succeeded") return;
-      const messages = await this.read(sessionID);
+      let messages: readonly SessionMessage[] = [];
+      try {
+        messages = await this.read(sessionID);
+      } catch {
+        return;
+      }
       const user = lastUser(messages);
       if (!user?.text || !/^RALPH\b/.test(user.text.trim())) return;
       const consumed = await this.host.storage.get<string>(consumedKey(sessionID));
@@ -198,6 +207,7 @@ export class Loop {
     if (typeof event.created === "number") state.lastEventAt = event.created;
 
     if (!(await acquireLease(this.host.storage, sessionID, this.options.owner, this.host.now()))) return;
+    if (!(await this.stillActive(sessionID))) return;
 
     if (event.type === "session.execution.interrupted") return this.stop(sessionID, state, "paused", "interrupted");
     if (event.type === "session.execution.failed") {

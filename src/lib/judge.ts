@@ -35,6 +35,10 @@ export function killVerify(sessionID: string): void {
   }
 }
 
+export function isVerifying(sessionID: string): boolean {
+  return children.has(sessionID);
+}
+
 export function killAllVerify(): void {
   for (const sessionID of [...children.keys()]) killVerify(sessionID);
 }

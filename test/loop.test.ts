@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Loop } from "../src/lib/engine.ts";
+import { isVerifying, runProcess } from "../src/lib/judge.ts";
 import type { LogLine } from "../src/lib/log.ts";
 import type { HostEvent, SessionMessage } from "../types/host";
 import { FakeHost } from "./fake-host.ts";

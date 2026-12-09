@@ -38,6 +38,6 @@ export function userMessageAfter(state: State, messages: readonly SessionMessage
   const user = lastUser(messages);
   if (!user) return { paused: false };
   if (typeof user.text === "string" && user.text === state.lastSent) return { paused: false, adopt: user.id };
-  if (state.lastUserID === "") return { paused: false, adopt: user.id };
+  if (state.lastUserID === "") return { paused: true };
   return { paused: user.id !== state.lastUserID };
 }

@@ -4,6 +4,11 @@
   "origin": "command",
   "messages": [
     {
+      "id": "u0",
+      "type": "user",
+      "text": "/ralph max=2"
+    },
+    {
       "id": "a1",
       "type": "assistant",
       "content": [
@@ -41,6 +46,11 @@
   "turns": [
     [
       {
+        "id": "u0",
+        "type": "user",
+        "text": "/ralph max=2"
+      },
+      {
         "id": "a1",
         "type": "assistant",
         "content": [
@@ -52,6 +62,11 @@
       }
     ],
     [
+      {
+        "id": "u0",
+        "type": "user",
+        "text": "/ralph max=2"
+      },
       {
         "id": "a2",
         "type": "assistant",

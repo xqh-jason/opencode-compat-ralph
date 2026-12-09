@@ -29,7 +29,11 @@ export default {
     const controller = new AbortController();
     void (async () => {
       for await (const event of host.subscribe(controller.signal)) {
-        await loop.onEvent(event);
+        try {
+          await loop.onEvent(event);
+        } catch (error) {
+          host.notice("opencode-compat-ralph: event failed: " + String(error));
+        }
       }
     })();
 

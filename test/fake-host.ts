@@ -13,6 +13,7 @@ export class FakeHost implements Host {
   failPrompt = false;
   promptAppearsAsUser = false;
   notices: string[] = [];
+  interrupts = 0;
   handlers = new Map<string, (input: SessionCommandInput) => Promise<void>>();
 
   readonly storage: Store = {
@@ -49,7 +50,9 @@ export class FakeHost implements Host {
     if (this.promptAppearsAsUser) this.messages = [...this.messages, { id: "prompt-" + this.sends.length, type: "user", text }];
   }
 
-  async interrupt(): Promise<void> {}
+  async interrupt(): Promise<void> {
+    this.interrupts += 1;
+  }
 
   async register(name: string, _description: string, execute: (input: SessionCommandInput) => Promise<void>): Promise<void> {
     this.handlers.set(name, execute);

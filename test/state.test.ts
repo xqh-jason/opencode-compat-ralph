@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { STATE_TTL_MS, acquireLease, leaseKey, loadState, stateKey, type State } from "../src/lib/state.ts";
+import { STATE_TTL_MS, acquireLease, leaseKey, loadState, stateKey, sweep, type State } from "../src/lib/state.ts";
 
 const store = () => {
   const map = new Map<string, unknown>();

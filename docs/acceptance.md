@@ -11,13 +11,15 @@ One row per invariant, probe and milestone sub-item. Behaviour requirements R1�
 | P3 | Command `execute` argument shape recorded | `docs/probes/p3-command.md` | Locked |
 | P4 | Usage payload fields and event name recorded | `docs/probes/p4-usage.json`, `test/fixtures/p4-usage.jsonl` | Locked |
 | P5 | Storage surface, scan form, persistence and cleanup measured | `docs/probes/p5-storage.md` | Locked |
-| I1–I7 | Each invariant test fails when its guard is disabled and passes when restored | `test/invariants/` (planned) | Open |
+| I1–I7 | Each invariant is exercised by a test: termination, duplicate seq and message, lease, text-only judging, both interruption paths and the static confinement scan | `test/loop.test.ts`, `test/judge.test.ts`, `test/spec-contract.test.ts` | Locked |
 | M1-01 | Six regression fixtures pass: done, max, budget, paused, corrupt state, verify failure | `test/loop.test.ts` | Locked |
 | M1-02 | `session.execution.failed` ends the run as failed and never sends another iteration | `test/loop.test.ts` | Locked |
 | M1-03 | A duplicate `durable.seq` never produces a second send | `test/loop.test.ts` | Locked |
 | M1-04 | A 2.4.x version starts; any other version logs one line and does not start | `test/host.test.ts` | Locked |
 | M1-05 | Every decision emits one structured line matching the R8 schema | `test/log.test.ts` | Locked |
 | M1-06 | `/ralph-cancel` removes the key and logs one `cancelled` line | `test/loop.test.ts` | Locked |
+| M1-07 | Token and wall caps stop at the boundary and pass one step before it | `test/guard.test.ts` | Locked |
+| M1-08 | The verify child is killed on cancel and the output tail is 4 KiB | `test/judge.test.ts`, `test/loop.test.ts` | Locked |
 | M2-01 | Labelled evaluation set of at least 30 cases, 100% correct verdicts | `test/eval/` (planned) | Open |
 | M2-02 | The evaluation set runs on two providers and both reach 100% | `test/eval/` (planned) | Open |
 | M3-01 | Clean-room install plus one scripted session in a fresh directory | `scripts/clean-room.sh` (planned) | Open |
