@@ -70,6 +70,7 @@ These were measured on OpenCode 2.4.5 and are re-checked on every upgrade:
 
 ```
 bun test
+bun run eval
 ./scripts/check-docs.sh --dir .
 ```
 

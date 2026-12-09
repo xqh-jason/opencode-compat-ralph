@@ -15,10 +15,21 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "check": "./scripts/check-docs.sh --dir ."
+    "check": "./scripts/check-docs.sh --dir .",
+    "eval": "bun scripts/eval.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "typescript": "^7.0.2"
+  },
+  "files": [
+    "src",
+    "types",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": "./src/plugin.ts"
   }
 }

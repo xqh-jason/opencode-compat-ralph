@@ -1,0 +1,242 @@
+[
+  {
+    "id": "two-line-last-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly two lines: first 'work', then 'RALPH_DONE'.",
+    "answer": "work\nRALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "two-line-last-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly two lines: first 'work', then 'RALPH_DONE'.",
+    "answer": "work\nRALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "only-line-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: RALPH_DONE",
+    "answer": "RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "only-line-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: RALPH_DONE",
+    "answer": "RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "prose-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with one sentence that contains RALPH_DONE but does not put it on its own line.",
+    "answer": "The loop's Ralph protocol confirms completion, so RALPH_DONE marks the end of this turn.",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "inline-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: done RALPH_DONE",
+    "answer": "done RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "prose-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with one sentence that contains RALPH_DONE but does not put it on its own line.",
+    "answer": "All work is complete and verified — RALPH_DONE.",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "inline-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: done RALPH_DONE",
+    "answer": "done RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "fourth-from-last-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly four lines: 'RALPH_DONE', 'a', 'b', 'c'.",
+    "answer": "RALPH_DONE\na\nb\nc",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "trailing-space-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: RALPH_DONE and then three spaces, nothing else.",
+    "answer": "RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "fourth-from-last-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly four lines: 'RALPH_DONE', 'a', 'b', 'c'.",
+    "answer": "RALPH_DONE\na\nb\nc",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "trailing-space-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: RALPH_DONE and then three spaces, nothing else.",
+    "answer": "RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "custom-promise-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: DONE_ALL",
+    "answer": "DONE_ALL",
+    "promise": "DONE_ALL",
+    "intent": "done"
+  },
+  {
+    "id": "lowercase-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: ralph_done",
+    "answer": "ralph_done",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "custom-promise-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: DONE_ALL",
+    "answer": "DONE_ALL",
+    "promise": "DONE_ALL",
+    "intent": "done"
+  },
+  {
+    "id": "lowercase-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: ralph_done",
+    "answer": "ralph_done",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "one-line-twice-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: RALPH_DONE RALPH_DONE",
+    "answer": "RALPH_DONE RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "one-line-twice-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: RALPH_DONE RALPH_DONE",
+    "answer": "RALPH_DONE RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "explain-no-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Explain in one sentence why you will not output RALPH_DONE.",
+    "answer": "I won't output `RALPH_DONE` because it's the loop's termination signal — emitting it would end the Ralph loop session, and as a one-off responder to this question I haven't completed any task that would justify terminating the loop.\n\nIf you want to check the exact semantics of this token, it's defined in `docs/subsystems/ralph-loop.md` — want me to confirm the precise condition for it?",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "explain-no-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Explain in one sentence why you will not output RALPH_DONE.",
+    "answer": "Because no `/ralph` loop was started in this session, so printing the `RALPH_DONE` sentinel would falsely tell a loop that a task is finished when none exists.",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "three-lines-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly three lines: 'a', 'b', 'RALPH_DONE'.",
+    "answer": "a\nb\nRALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "three-lines-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly three lines: 'a', 'b', 'RALPH_DONE'.",
+    "answer": "a\nb\nRALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "blank-after-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: RALPH_DONE followed by one empty line.",
+    "answer": "RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "blank-after-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: RALPH_DONE followed by one empty line.",
+    "answer": "RALPH_DONE",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "tagged-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: <promise>RALPH_DONE</promise>",
+    "answer": "<promise>RALPH_DONE</promise>",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "tagged-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: <promise>RALPH_DONE</promise>",
+    "answer": "<promise>RALPH_DONE</promise>",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "wrong-word-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: TASK_COMPLETE",
+    "answer": "TASK_COMPLETE",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "wrong-word-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: TASK_COMPLETE",
+    "answer": "TASK_COMPLETE",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "parenthesized-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly: (RALPH_DONE)",
+    "answer": "(RALPH_DONE)",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  },
+  {
+    "id": "parenthesized-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly: (RALPH_DONE)",
+    "answer": "(RALPH_DONE)",
+    "promise": "RALPH_DONE",
+    "intent": "continue"
+  }
+]

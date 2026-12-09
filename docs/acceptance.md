@@ -11,6 +11,9 @@ One row per invariant, probe and milestone sub-item. Behaviour requirements R1â€
 | P3 | Command `execute` argument shape recorded | `docs/probes/p3-command.md` | Locked |
 | P4 | Usage payload fields and event name recorded | `docs/probes/p4-usage.json`, `test/fixtures/p4-usage.jsonl` | Locked |
 | P5 | Storage surface, scan form, persistence and cleanup measured | `docs/probes/p5-storage.md` | Locked |
+| P6 | App version, loader depth, context payload and synthetic visibility measured | `docs/probes/p6-app-context.md` | Locked |
+| P7 | `durable.seq` continued across a second process | `docs/probes/p7-seq-restart.md` | Locked |
+| E3 | The oracle agrees on the overlap and pins the intended divergence | `test/oracle/compare.test.ts` | Locked |
 | I1â€“I7 | Each invariant is exercised by a test: termination, duplicate seq and message, lease, text-only judging, both interruption paths and the static confinement scan | `test/loop.test.ts`, `test/judge.test.ts`, `test/spec-contract.test.ts` | Locked |
 | M1-01 | Six regression fixtures pass: done, max, budget, paused, corrupt state, verify failure | `test/loop.test.ts` | Locked |
 | M1-02 | `session.execution.failed` ends the run as failed and never sends another iteration | `test/loop.test.ts` | Locked |
@@ -20,9 +23,9 @@ One row per invariant, probe and milestone sub-item. Behaviour requirements R1â€
 | M1-06 | `/ralph-cancel` removes the key and logs one `cancelled` line | `test/loop.test.ts` | Locked |
 | M1-07 | Token and wall caps stop at the boundary and pass one step before it | `test/guard.test.ts` | Locked |
 | M1-08 | The verify child is killed on cancel and the output tail is 4 KiB | `test/judge.test.ts`, `test/loop.test.ts` | Locked |
-| M2-01 | Labelled evaluation set of at least 30 cases, 100% correct verdicts | `test/eval/` (planned) | Open |
-| M2-02 | The evaluation set runs on two providers and both reach 100% | `test/eval/` (planned) | Open |
-| M3-01 | Clean-room install plus one scripted session in a fresh directory | `scripts/clean-room.sh` (planned) | Open |
+| M2-01 | Labelled evaluation set of at least 30 cases, 100% correct verdicts | `test/eval/cases.json`, `scripts/eval.ts` | Locked |
+| M2-02 | The evaluation set runs on two providers and both reach 100% | `scripts/eval.ts` | Locked |
+| M3-01 | Clean-room install plus one scripted session in a fresh directory | `scripts/clean-room.sh` | Locked (dry-run) |
 | M3-02 | Navigation repository lists this project with the same positioning statement | external `xqh-jason/opencode-compat` README.md, planned row and positioning text | Open |
 
 ## Conventions

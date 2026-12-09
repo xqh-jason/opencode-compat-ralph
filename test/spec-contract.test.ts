@@ -164,4 +164,11 @@ describe("specification contract", () => {
     scan("src");
     expect(offenders).toEqual([]);
   });
+  test("the M2 evaluation set keeps its floor, both providers and unique ids", () => {
+    const cases = JSON.parse(read("test/eval/cases.json")) as { id: string; provider: string; intent: string }[];
+    expect(cases.length).toBeGreaterThanOrEqual(30);
+    expect(new Set(cases.map((item) => item.provider)).size).toBeGreaterThanOrEqual(2);
+    expect(new Set(cases.map((item) => item.id)).size).toBe(cases.length);
+    for (const item of cases) expect(["done", "continue"]).toContain(item.intent);
+  });
 });

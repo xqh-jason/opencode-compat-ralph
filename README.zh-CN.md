@@ -70,6 +70,7 @@ flowchart LR
 
 ```
 bun test
+bun run eval
 ./scripts/check-docs.sh --dir .
 ```
 
