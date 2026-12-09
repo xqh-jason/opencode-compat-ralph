@@ -1,0 +1,31 @@
+{
+  "id": "max",
+  "entry": "max=2\\nFix the bug",
+  "origin": "command",
+  "messages": [
+    {
+      "id": "a1",
+      "type": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "still working"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "session.execution.succeeded",
+      "seq": 3
+    },
+    {
+      "type": "session.execution.succeeded",
+      "seq": 4
+    }
+  ],
+  "expect": {
+    "decision": "max",
+    "sends": 1
+  }
+}

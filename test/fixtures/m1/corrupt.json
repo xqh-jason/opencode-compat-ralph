@@ -1,0 +1,34 @@
+{
+  "id": "corrupt",
+  "entry": "RALPH max=2\nFix the bug",
+  "origin": "prefix",
+  "corrupt": "not-json",
+  "messages": [
+    {
+      "id": "u1",
+      "type": "user",
+      "text": "RALPH max=2\nFix the bug"
+    },
+    {
+      "id": "a1",
+      "type": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "done\nRALPH_DONE"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "session.execution.succeeded",
+      "seq": 3
+    }
+  ],
+  "expect": {
+    "decision": "done",
+    "sends": 0,
+    "discard": true
+  }
+}

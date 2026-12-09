@@ -1,0 +1,36 @@
+{
+  "id": "done",
+  "entry": "RALPH max=3\nFix the bug",
+  "origin": "prefix",
+  "messages": [
+    {
+      "id": "u1",
+      "type": "user",
+      "text": "RALPH max=3\nFix the bug"
+    },
+    {
+      "id": "a1",
+      "type": "assistant",
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "RALPH_DONE"
+        },
+        {
+          "type": "text",
+          "text": "All good\nRALPH_DONE"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "session.execution.succeeded",
+      "seq": 3
+    }
+  ],
+  "expect": {
+    "decision": "done",
+    "sends": 0
+  }
+}

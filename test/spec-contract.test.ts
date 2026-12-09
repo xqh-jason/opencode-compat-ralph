@@ -144,4 +144,22 @@ describe("specification contract", () => {
     scan("src");
     expect(offenders).toEqual([]);
   });
+  test("only the verify runner may spawn, and the loop makes no network call", () => {
+    if (!exists("src")) return;
+    const offenders: string[] = [];
+    const scan = (dir: string) => {
+      for (const entry of readdirSync(join(root, dir))) {
+        const rel = `${dir}/${entry}`;
+        const abs = join(root, rel);
+        if (statSync(abs).isDirectory()) scan(rel);
+        else if (rel.endsWith(".ts")) {
+          const body = readFileSync(abs, "utf8");
+          if (body.includes("node:child_process") && rel !== "src/lib/judge.ts") offenders.push(rel);
+          if (/\bfetch\(/.test(body)) offenders.push(rel);
+        }
+      }
+    };
+    scan("src");
+    expect(offenders).toEqual([]);
+  });
 });

@@ -1,0 +1,32 @@
+{
+  "id": "verify-failure",
+  "entry": "max=2 verify=\\\"exit 1\\\"\\nFix the bug",
+  "origin": "command",
+  "messages": [
+    {
+      "id": "a1",
+      "type": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "done\nRALPH_DONE"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "session.execution.succeeded",
+      "seq": 3
+    }
+  ],
+  "verify": {
+    "code": 1,
+    "timedOut": false,
+    "output": "nope"
+  },
+  "expect": {
+    "decision": "send",
+    "sends": 1
+  }
+}

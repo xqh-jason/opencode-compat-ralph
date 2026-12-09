@@ -1,0 +1,35 @@
+{
+  "id": "budget",
+  "entry": "max=5 tokens=100\\nFix the bug",
+  "origin": "command",
+  "messages": [
+    {
+      "id": "a1",
+      "type": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "still working"
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "input": 90,
+    "output": 20
+  },
+  "events": [
+    {
+      "type": "session.usage.updated",
+      "seq": 4
+    },
+    {
+      "type": "session.execution.succeeded",
+      "seq": 5
+    }
+  ],
+  "expect": {
+    "decision": "budget",
+    "sends": 0
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "paused",
+  "entry": "max=5\\nFix the bug",
+  "origin": "command",
+  "messages": [
+    {
+      "id": "a1",
+      "type": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "still working"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "session.execution.interrupted",
+      "seq": 3,
+      "reason": "user"
+    }
+  ],
+  "expect": {
+    "decision": "paused",
+    "sends": 0
+  }
+}

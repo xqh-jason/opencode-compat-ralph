@@ -31,7 +31,7 @@ export type ContentPart =
 
 export interface SessionMessage {
   readonly id: string;
-  readonly time: unknown;
+  readonly time?: unknown;
   /** The list can also contain an `idle` entry (P6); filter by type. */
   readonly type: "user" | "assistant" | "idle";
   readonly text?: string;
@@ -130,9 +130,17 @@ export interface AppApi {
   readonly channel: string;
 }
 
+/** Measured in P6: the session directory is the verify working directory. */
+export interface LocationApi {
+  readonly directory?: string;
+  readonly workspaceID?: string;
+  readonly project?: unknown;
+}
+
 /** Only the members the loop is allowed to touch. */
 export interface PluginContext {
   readonly app: AppApi;
+  readonly location?: LocationApi;
   readonly event: EventApi;
   readonly session: SessionApi;
   readonly storage: StorageApi;

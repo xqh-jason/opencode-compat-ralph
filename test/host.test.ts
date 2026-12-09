@@ -1,0 +1,51 @@
+import { describe, expect, test } from "bun:test";
+import { acceptsVersion, createHost } from "../src/lib/host.ts";
+import plugin from "../src/plugin.ts";
+import type { PluginContext } from "../types/host";
+
+describe("host adapter", () => {
+  test("only 2.4.x is accepted", () => {
+    expect(acceptsVersion("2.4.5")).toBe(true);
+    expect(acceptsVersion("2.5.0")).toBe(false);
+    expect(acceptsVersion("3.0.0")).toBe(false);
+  });
+
+  test("maps the measured context without leaking it", async () => {
+    const ctx = {
+      app: { name: "desktop", version: "2.4.5", channel: "latest" },
+      location: { directory: "/tmp/x" },
+      event: { subscribe: () => (async function* () {})() },
+      session: { context: async () => [], synthetic: async () => {}, prompt: async () => {}, interrupt: async () => {} },
+      storage: { get: async () => undefined, set: async () => {}, remove: async () => {}, scan: async () => ({ entries: [] }) },
+      command: { transform: async () => {} },
+    } as unknown as PluginContext;
+    const host = createHost(ctx);
+    expect(host.version).toBe("2.4.5");
+    expect(host.cwd).toBe("/tmp/x");
+    expect(host.storage).toBeDefined();
+  });
+
+  test("the plugin default export has the measured shape", () => {
+    expect(plugin.id).toBe("opencode-compat-ralph");
+    expect(typeof plugin.setup).toBe("function");
+  });
+  test("an unsupported version refuses to start", async () => {
+    const notices: string[] = [];
+    const ctx = {
+      app: { name: "desktop", version: "2.5.0", channel: "latest" },
+      location: { directory: "/tmp/x" },
+      event: { subscribe: () => (async function* () {})() },
+      session: { context: async () => [], synthetic: async () => {}, prompt: async () => {}, interrupt: async () => {} },
+      storage: { get: async () => undefined, set: async () => {}, remove: async () => {}, scan: async () => ({ entries: [] }) },
+      command: { transform: async () => {} },
+    } as unknown as PluginContext;
+    const original = console.error;
+    console.error = (line: string) => notices.push(line);
+    try {
+      await plugin.setup(ctx);
+    } finally {
+      console.error = original;
+    }
+    expect(notices.some((line) => line.includes("unsupported host version"))).toBe(true);
+  });
+});
