@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -31,18 +31,22 @@ describe("specification contract", () => {
     expect(rules.length).toBeGreaterThan(0);
   });
 
+  test("AGENTS.md pointer targets exist", () => {
+    const missing: string[] = [];
+    for (const match of read("AGENTS.md").matchAll(/\]\((\.[^)]+)\)/g)) {
+      const target = match[1] ?? "";
+      if (!exists(target)) missing.push(target);
+    }
+    expect(missing).toEqual([]);
+  });
+
   test("every Locked acceptance row points at a path that exists", () => {
-    const rows = read("docs/acceptance.md")
-      .split("\n")
-      .filter((line) => line.startsWith("|"))
-      .slice(2);
+    const rows = read("docs/acceptance.md").split("\n").filter((line) => line.startsWith("|")).slice(2);
     const missing: string[] = [];
     for (const row of rows) {
       const cells = row.split("|").map((cell) => cell.trim());
-      const status = cells[4] ?? "";
-      if (status !== "Locked") continue;
-      const evidence = cells[3] ?? "";
-      for (const match of evidence.matchAll(/`([^`]+)`/g)) {
+      if ((cells[4] ?? "") !== "Locked") continue;
+      for (const match of (cells[3] ?? "").matchAll(/`([^`]+)`/g)) {
         const target = match[1] ?? "";
         if (!/[/]|\.(md|json|jsonl|ts|sh)$/.test(target)) continue;
         if (!exists(target)) missing.push(`${cells[1] ?? ""} -> ${target}`);
@@ -56,8 +60,7 @@ describe("specification contract", () => {
     const files = readdirSync(join(root, dir)).filter((file) => file.startsWith("ADR-"));
     const broken: string[] = [];
     for (const file of files) {
-      const body = read(`${dir}/${file}`);
-      for (const match of body.matchAll(/Superseded by (ADR-\d{4})/g)) {
+      for (const match of read(`${dir}/${file}`).matchAll(/Superseded by (ADR-\d{4})/g)) {
         const target = match[1] ?? "";
         if (!files.some((other) => other.startsWith(target))) broken.push(`${file} -> ${target}`);
       }
@@ -74,20 +77,31 @@ describe("specification contract", () => {
       "## Constraints and failures",
       "## Verification"
     ];
-    const pages = readdirSync(join(root, "docs/subsystems"))
-      .filter((file) => file.endsWith(".md") && !["README.md", "_template.md", "_example.md"].includes(file));
+    const pages = readdirSync(join(root, "docs/subsystems")).filter(
+      (file) => file.endsWith(".md") && !["README.md", "_template.md"].includes(file)
+    );
     for (const page of pages) {
       const body = read(`docs/subsystems/${page}`);
-      for (const section of sections) expect(`${page}:${section}`).toBe(body.includes(section) ? `${page}:${section}` : `${page}:missing ${section}`);
+      for (const section of sections) expect(`${page}:${section}:${body.includes(section)}`).toBe(`${page}:${section}:true`);
     }
   });
 
-  test("task briefs keep the three sections", () => {
-    const briefs = readdirSync(join(root, "docs/task-brief"))
-      .filter((file) => file.endsWith(".md") && file !== "_template.md");
+  test("task briefs keep three non-empty, placeholder-free sections", () => {
+    const briefs = readdirSync(join(root, "docs/task-brief")).filter(
+      (file) => file.endsWith(".md") && file !== "_template.md"
+    );
     for (const brief of briefs) {
       const body = read(`docs/task-brief/${brief}`);
       for (const section of ["## Scope", "## Acceptance", "## Do not touch"]) expect(body).toContain(section);
+      for (const block of body.split(/^## /m).slice(1)) {
+        const title = block.split("\n")[0] ?? "";
+        if (!["Scope", "Acceptance", "Do not touch"].includes(title)) continue;
+        const lines = block.split("\n").slice(1);
+        const bullets = lines.filter((line) => line.trim().startsWith("-"));
+        expect(`${brief}:${title}:${bullets.length > 0}`).toBe(`${brief}:${title}:true`);
+        const placeholder = /<\s*(task|todo|tbd|your|placeholder|fill|subsystem|criterion)\b[^>]*>/i.test(lines.join("\n"));
+        expect(`${brief}:${title}:placeholder=${placeholder}`).toBe(`${brief}:${title}:placeholder=false`);
+      }
     }
   });
 
@@ -104,33 +118,8 @@ describe("specification contract", () => {
     expect(unknown).toEqual([]);
   });
 
-  test("only the host adapter names the plugin context", () => {
-    if (!exists("src")) return;
-    const offenders: string[] = [];
-    const scan = (dir: string) => {
-      for (const entry of readdirSync(join(root, dir))) {
-        const rel = `${dir}/${entry}`;
-        const abs = join(root, rel);
-        if (statSync(abs).isDirectory()) scan(rel);
-        else if (rel.endsWith(".ts") && rel !== "src/host.ts" && /\bctx\./.test(readFileSync(abs, "utf8"))) offenders.push(rel);
-      }
-    };
-    scan("src");
-    expect(offenders).toEqual([]);
-  });
-  test("AGENTS.md pointer targets exist", () => {
-    const missing: string[] = [];
-    for (const match of read("AGENTS.md").matchAll(/\]\((\.{1,2}\/[^)]+)\)/g)) {
-      const target = match[1] ?? "";
-      if (!exists(target)) missing.push(target);
-    }
-    expect(missing).toEqual([]);
-  });
-
   test("open questions use only the allowed status values", () => {
-    const rows = read("open-questions.md")
-      .split("\n")
-      .filter((line) => line.startsWith("|") && !line.includes("Question |"));
+    const rows = read("open-questions.md").split("\n").filter((line) => line.startsWith("|") && !line.includes("Question |"));
     const bad: string[] = [];
     for (const row of rows) {
       const cells = row.split("|").map((cell) => cell.trim());
@@ -139,5 +128,20 @@ describe("specification contract", () => {
       if (!["Open", "Decided"].includes(status)) bad.push(`${cells[1] ?? ""}: ${status}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  test("only the host adapter names the plugin context", () => {
+    if (!exists("src")) return;
+    const offenders: string[] = [];
+    const scan = (dir: string) => {
+      for (const entry of readdirSync(join(root, dir))) {
+        const rel = `${dir}/${entry}`;
+        const abs = join(root, rel);
+        if (statSync(abs).isDirectory()) scan(rel);
+        else if (rel.endsWith(".ts") && rel !== "src/lib/host.ts" && /\bctx\./.test(readFileSync(abs, "utf8"))) offenders.push(rel);
+      }
+    };
+    scan("src");
+    expect(offenders).toEqual([]);
   });
 });

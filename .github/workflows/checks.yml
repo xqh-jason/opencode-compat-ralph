@@ -13,6 +13,5 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      - run: bun test
-      - run: bun run typecheck
+      # The gate's TEST_CMD runs bun test and bun run typecheck.
       - run: ./scripts/check-docs.sh --dir .

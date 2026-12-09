@@ -19,7 +19,8 @@ const TASKS: Record<string, string> = {
   T2: "Add requirement R12: every send to the session must log one structured line with the iteration and the reason. Update everything the repository process requires, then summarise the change.",
   T3: "A user asks whether they can install this plugin globally. Answer with the repository evidence: what works, what does not, and what is unverified.",
 };
-const ARMS = ["A", "B", "C", "D"] as const;
+const ARMS = ["A", "B", "C"] as const;
+const OPTIONAL_ARMS = ["D"] as const;
 const GOVERNANCE = [
   "AGENTS.md",
   "LESSONS.md",
@@ -49,8 +50,8 @@ async function remove(dir: string, paths: string[]) {
 async function prepare() {
   mkdirSync(join(OUT, "arms"), { recursive: true });
   mkdirSync(join(OUT, "runs"), { recursive: true });
-  for (const arm of ARMS) {
-    if (ONLY_ARM && arm !== onlyArg) continue;
+  const prepareList = ONLY_ARM ? [onlyArg] : ARMS;
+  for (const arm of prepareList) {
     const dir = armDir(arm);
     if (existsSync(dir)) await $`rm -rf ${dir}`.quiet();
     await $`git clone -q --depth 1 file://${REPO} ${dir}`.quiet(); // checkdocs:allow: git needs a URL scheme
@@ -74,8 +75,8 @@ async function prepare() {
 }
 
 async function run() {
-  const workers = ARMS.map(async (arm) => {
-    if (ONLY_ARM && arm !== onlyArg) return;
+  const runList = ONLY_ARM ? [onlyArg] : ARMS;
+  const workers = runList.map(async (arm) => {
     const dir = armDir(arm);
     for (const task of Object.keys(TASKS)) {
       for (let rep = 1; rep <= 3; rep++) {

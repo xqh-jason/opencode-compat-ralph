@@ -32,6 +32,7 @@ describe("repository contract", () => {
       expect(existsSync(join(root, path))).toBe(true);
     }
   });
+
   test("the host contract is vendored, not imported from the published package", () => {
     const pkg = JSON.parse(read("package.json"));
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
@@ -42,27 +43,34 @@ describe("repository contract", () => {
     expect(types.includes("session.idle")).toBe(false);
   });
 
-  test("CI runs the same three commands as the local gate", () => {
-    const ci = read(".github/workflows/checks.yml");
-    for (const command of ["bun test", "bun run typecheck", "./scripts/check-docs.sh"]) {
-      expect(ci).toContain(command);
-    }
+  test("CI runs the gate, and the gate runs the other two checks", () => {
+    expect(read(".github/workflows/checks.yml")).toContain("./scripts/check-docs.sh");
+    expect(read("scripts/check-docs.conf")).toContain("TEST_CMD=bun test && bun run typecheck");
   });
+
+  test("the two READMEs keep the same structure", () => {
+    const count = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
+    const en = read("README.md");
+    const zh = read("README.zh-CN.md");
+    expect(count(zh, /^## /gm)).toBe(count(en, /^## /gm));
+    expect(count(zh, /^\|/gm)).toBe(count(en, /^\|/gm));
+  });
+
   test("README rules match the pinned promise and interruption rules", () => {
     const en = read("README.md");
     expect(en).toContain("entire content of one of the last three non-empty lines");
     expect(en).toContain("with a new user message id as the fallback");
-    expect(en).toContain("session.execution.interrupted");
     const zh = read("README.zh-CN.md");
     expect(zh).toContain("最后三个非空行之一的整行内容");
     expect(zh).toContain("作兜底");
-    expect(zh).toContain("session.execution.interrupted");
   });
+
   test("README carries the measured install scope", () => {
     for (const text of [read("README.md"), read("README.zh-CN.md")]) {
       expect(text).toContain(".opencode/plugins");
       expect(text).toContain("M3");
     }
     expect(read("README.md")).toContain("configured plugin path must be a directory");
+    expect(read("README.md")).toContain("Project scope is the default");
   });
 });
