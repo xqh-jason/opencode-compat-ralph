@@ -28,8 +28,5 @@
     "README.md",
     "README.zh-CN.md",
     "LICENSE"
-  ],
-  "exports": {
-    ".": "./src/plugin.ts"
-  }
+  ]
 }

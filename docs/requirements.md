@@ -147,7 +147,7 @@ Each probe is a script plus a committed output artifact. A prose answer does not
 | P6 | App version, loader depth, context payload, synthetic visibility | [probes/p6-app-context.md](./probes/p6-app-context.md) | Done |
 | P7 | `durable.seq` across a host restart | [probes/p7-seq-restart.md](./probes/p7-seq-restart.md) | Done |
 
-All five probes ran against OpenCode 2.4.5 on 2026-12-09. They are reproducible with a probe plugin in `<project>/.opencode/plugins/` and `opencode run --standalone`; each page records the exact commands.
+All seven probes ran against OpenCode 2.4.5 on 2026-12-09. They are reproducible with a probe plugin in `<project>/.opencode/plugins/` and `opencode run --standalone`; each page records the exact commands.
 
 ## 9. Acceptance ladder
 

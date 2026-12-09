@@ -6,7 +6,7 @@
 
 `/ralph` 会把同一段 prompt 反复喂回同一个会话，直到模型报告完成、触达迭代上限，或你插话为止。它是 `ralph-loop` 插件里 "Ralph Wiggum" 循环的重写版，不是原文件翻译。
 
-**状态：** 预发布。五个宿主探针已实测并留档于 [docs/probes/](./docs/probes/)；打包版本（M1）开发中，尚未发布到 npm。
+**状态：** 预发布。七个宿主探针已实测并留档于 [docs/probes/](./docs/probes/)。循环核心（M1）与评测集（M2）已就位；尚未发布到 npm。
 
 ## 为什么是重写
 
@@ -41,7 +41,7 @@ RALPH max=5 <task>
 - 共享模块必须放在该目录之外，否则加载器会把它当插件并报加载错误。
 - 配置里 `plugin` 指向 `.ts` 文件会被拒绝：`configured plugin path must be a directory`。
 - 默认是项目级；全局副本能加载，但暂不推荐。
-- npm 包安装到 M3 才验证。
+- 包安装只在作者机器上的 clean-room dry-run 验过（`scripts/clean-room.sh`），未从 npm、也未在干净主机验证。
 
 ## 工作原理
 

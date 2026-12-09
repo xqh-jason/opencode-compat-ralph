@@ -68,7 +68,7 @@ describe("repository contract", () => {
   test("README carries the measured install scope", () => {
     for (const text of [read("README.md"), read("README.zh-CN.md")]) {
       expect(text).toContain(".opencode/plugins");
-      expect(text).toContain("M3");
+      expect(text).toContain("clean-room");
     }
     expect(read("README.md")).toContain("configured plugin path must be a directory");
     expect(read("README.md")).toContain("Project scope is the default");

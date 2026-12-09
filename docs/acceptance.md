@@ -34,5 +34,6 @@ One row per invariant, probe and milestone sub-item. Behaviour requirements R1â€
 - A row flips to Locked only once its evidence can be re-run by someone else.
 - The requirement ID must match the requirements document or a probe so the two can be joined.
 - "Open" rows name the path where proof will live; the path may not exist yet, which is exactly why the row is Open.
+- `Locked (dry-run)` means the evidence ran on the author's machine only; it is not an external clean-host proof.
 
 Entry point: [AGENTS.md](../AGENTS.md). Incident log: [LESSONS.md](../LESSONS.md).

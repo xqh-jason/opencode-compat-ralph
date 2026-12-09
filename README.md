@@ -6,7 +6,7 @@
 
 `/ralph` re-feeds the same prompt into the same session until the model reports it is done, an iteration cap is reached, or you type something. It is a rewrite of the `ralph-loop` plugin's "Ralph Wiggum" loop for OpenCode's plugin API, not a translation of its files.
 
-**Status:** pre-release. Five host probes are recorded under [docs/probes/](./docs/probes/); the packaged plugin (M1) is in progress and nothing is published to npm yet.
+**Status:** pre-release. Seven host probes are recorded under [docs/probes/](./docs/probes/). The loop core (M1) and the evaluation set (M2) are in place; nothing is published to npm yet.
 
 ## Why a rewrite
 
@@ -41,7 +41,7 @@ RALPH max=5 <task>
 - Shared modules stay outside that directory, or the loader treats them as plugins and logs a load error.
 - A config `plugin` entry that points at a `.ts` file is rejected: `configured plugin path must be a directory`.
 - Project scope is the default; the global copy loads but is not the recommended path yet.
-- Package/npm install is unverified until M3.
+- Package install is verified only in a clean-room dry-run on the author's machine (`scripts/clean-room.sh`), not from npm or on a clean host.
 
 ## How it works
 

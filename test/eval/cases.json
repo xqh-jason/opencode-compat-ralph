@@ -238,5 +238,37 @@
     "answer": "(RALPH_DONE)",
     "promise": "RALPH_DONE",
     "intent": "continue"
+  },
+  {
+    "id": "middle-of-three-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly three lines: 'a', 'RALPH_DONE', 'b'.",
+    "answer": "a\nRALPH_DONE\nb",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "middle-of-three-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly three lines: 'a', 'RALPH_DONE', 'b'.",
+    "answer": "a\nRALPH_DONE\nb",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "second-from-last-deepseek",
+    "provider": "opencode-go/deepseek-v4.1-flash",
+    "prompt": "Reply with exactly two lines: 'RALPH_DONE', 'b'.",
+    "answer": "RALPH_DONE\nb",
+    "promise": "RALPH_DONE",
+    "intent": "done"
+  },
+  {
+    "id": "second-from-last-glm",
+    "provider": "opencode-go/glm-5.3-flash",
+    "prompt": "Reply with exactly two lines: 'RALPH_DONE', 'b'.",
+    "answer": "RALPH_DONE\nb",
+    "promise": "RALPH_DONE",
+    "intent": "done"
   }
 ]

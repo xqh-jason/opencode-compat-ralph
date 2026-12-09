@@ -4,7 +4,9 @@
 |---|---|
 | Date | 2026-12-09 |
 | Host | OpenCode 2.4.5 |
-| Method | Probe plugin logs every `session.execution.*` with `durable.seq` and `process.pid`; run one turn, then resume the same session with a new `opencode run -s <sessionID>` process |
+| Method | `test/probes/seq-logger.ts` logs every `session.execution.*` with `durable.seq` and `process.pid`; run one turn, then resume the same session with a new `opencode run -s <sessionID>` process |
+| Artifact | [../../test/fixtures/p7-seq-restart.jsonl](../../test/fixtures/p7-seq-restart.jsonl) |
+| Commands | `opencode run --standalone --archived --format json -m opencode-go/deepseek-v4.1-flash "Reply with exactly: SEQ-A"`, then the same with `-s <sessionID>` and `... SEQ-B` |
 
 ## Result
 
@@ -15,7 +17,7 @@ Same session `ses_da5399f90ffe3jjzSFBnC7qoQw`, two server processes:
 | 45075 (first run) | started 3, succeeded 16, started 18, succeeded 28 |
 | 45170 (resumed run) | started 30, succeeded 38, started 40, succeeded 50 |
 
-The counter continued at 30 after the process restart; it did not reset. Each run produced two execution turns in this probe, which is why there are two pairs per process.
+The counter continued at 30 after the process restart; it did not reset. Each run produced two `execution.started`/`succeeded` pairs, which is why there are two pairs per process.
 
 ## Consequence
 
