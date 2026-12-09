@@ -18,6 +18,7 @@ interface Case {
   answer: string;
   promise: string;
   intent: "done" | "continue";
+  verify?: string;
 }
 
 const root = join(import.meta.dir, "..");
@@ -28,6 +29,7 @@ let failed = 0;
 const perProvider = new Map<string, { total: number; hit: number }>();
 
 for (const item of cases) {
+  if (item.verify) throw new Error("eval cases must not set verify: " + item.id);
   const verdict = await judge({
     text: item.answer,
     promise: item.promise,

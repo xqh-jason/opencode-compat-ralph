@@ -3,6 +3,7 @@ import { promiseHit } from "../../src/lib/judge.ts";
 import { originalDone } from "./original.ts";
 
 const cases: { text: string; promise: string; ours: boolean; original: boolean }[] = [
+  { text: "RALPH_DONE", promise: "RALPH_DONE", ours: true, original: true },
   { text: "work\nRALPH_DONE", promise: "RALPH_DONE", ours: true, original: false },
   { text: "done <promise>RALPH_DONE</promise>", promise: "RALPH_DONE", ours: false, original: true },
   { text: "work\n<promise>RALPH_DONE</promise>", promise: "RALPH_DONE", ours: false, original: true },

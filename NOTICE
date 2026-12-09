@@ -1,0 +1,6 @@
+opencode-compat-ralph
+
+test/oracle/original.ts is a test-only port of the promise detection in
+anthropics/claude-plugins-official, plugins/ralph-loop (Apache-2.0),
+commit 97d48671a0c2549d39b604f82d76fbd4e73e9d6a.
+The upstream license text is in LICENSE-APACHE.

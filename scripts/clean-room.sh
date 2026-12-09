@@ -1,7 +1,7 @@
 #!/bin/sh
 # M3 dry-run: pack, install into a clean directory, run one scripted session,
-# and prove the plugin loaded by its own side effect (a second assistant turn),
-# not by a phrase the model was told to print.
+# and prove the plugin loaded by its own side effect: a second assistant turn
+# that answers the loop's synthetic prompt. A model phrase alone is not proof.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d)
@@ -18,10 +18,20 @@ echo "$out" | tail -n 3
 
 sid=$(printf '%s' "$out" | grep -o 'ses_[A-Za-z0-9]*' | head -n 1)
 [ -n "$sid" ] || { echo "FAIL: no session id"; exit 1; }
-export=$(cd "$WORK/project" && opencode session export "$sid" 2>/dev/null)
-printf '%s' "$export" > "$WORK/session.json"
-assistants=$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(sum(1 for m in d["messages"] if m.get("type")=="assistant"))' "$WORK/session.json")
-echo "assistant turns: $assistants"
-[ "$assistants" -ge 2 ] || { echo "FAIL: the loop did not send a second turn (plugin likely not loaded)"; exit 1; }
+(cd "$WORK/project" && opencode session export "$sid" 2>/dev/null) > "$WORK/session.json"
+
+cat > "$WORK/count.ts" <<'TS'
+const data = await Bun.file(process.argv[2]!).json();
+const assistants = data.messages.filter((m: { type?: string }) => m.type === "assistant");
+const text = (m: { content?: { type?: string; text?: string }[] }) =>
+  (m.content ?? []).filter((part) => part.type === "text").map((part) => String(part.text ?? "")).join("\n");
+const last = assistants.length > 0 ? text(assistants[assistants.length - 1]!) : "";
+console.log(assistants.length, last.includes("ZZ_DONE_9F3") ? 1 : 0);
+TS
+counts=$(cd "$WORK" && bun count.ts "$WORK/session.json")
+assistants=$(printf '%s' "$counts" | awk '{print $1}')
+promise=$(printf '%s' "$counts" | awk '{print $2}')
+echo "assistant turns: $assistants, last turn printed the loop promise: $promise"
+[ "$assistants" -ge 2 ] && [ "$promise" -eq 1 ] || { echo "FAIL: the loop did not send a second turn (plugin likely not loaded)"; exit 1; }
 printf '%s' "$out" | grep -q "unsupported host version" && { echo "FAIL: version gate"; exit 1; }
 echo "PASS clean-room"

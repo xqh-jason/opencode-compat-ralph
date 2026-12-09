@@ -1,8 +1,8 @@
-{"type":"session.execution.started","seq":3,"pid":45075,"at":"2026-12-09T12:28:02.624Z"}
-{"type":"session.execution.succeeded","seq":16,"pid":45075,"at":"2026-12-09T12:28:08.654Z"}
-{"type":"session.execution.started","seq":18,"pid":45075,"at":"2026-12-09T12:28:08.681Z"}
-{"type":"session.execution.succeeded","seq":28,"pid":45075,"at":"2026-12-09T12:28:11.741Z"}
-{"type":"session.execution.started","seq":30,"pid":45170,"at":"2026-12-09T12:28:16.699Z"}
-{"type":"session.execution.succeeded","seq":38,"pid":45170,"at":"2026-12-09T12:28:19.876Z"}
-{"type":"session.execution.started","seq":40,"pid":45170,"at":"2026-12-09T12:28:19.904Z"}
-{"type":"session.execution.succeeded","seq":50,"pid":45170,"at":"2026-12-09T12:28:22.102Z"}
+{"ts":"2026-12-09T12:28:02.624Z","kind":"seq","payload":{"type":"session.execution.started","sid":"ses_da5399f90ffe3jjzSFBnC7qoQw","seq":3,"version":1,"pid":45075}}
+{"ts":"2026-12-09T12:28:08.654Z","kind":"seq","payload":{"type":"session.execution.succeeded","sid":"ses_da5399f90ffe3jjzSFBnC7qoQw","seq":16,"version":1,"pid":45075}}
+{"ts":"2026-12-09T12:28:08.681Z","kind":"seq","payload":{"type":"session.execution.started","sid":"ses_da5399f90ffe3jjzSFBnC7qoQw","seq":18,"version":1,"pid":45075}}
+{"ts":"2026-12-09T12:28:11.741Z","kind":"seq","payload":{"type":"session.execution.succeeded","sid":"ses_da5399f90ffe3jjzSFBnC7qoQw","seq":28,"version":1,"pid":45075}}
+{"ts":"2026-12-09T12:28:16.699Z","kind":"seq","payload":{"type":"session.execution.started","sid":"ses_da5399f90ffe3jjzSFBnC7qoQw","seq":30,"version":1,"pid":45170}}
+{"ts":"2026-12-09T12:28:19.876Z","kind":"seq","payload":{"type":"session.execution.succeeded","sid":"ses_da5399f90ffe3jjzSFBnC7qoQw","seq":38,"version":1,"pid":45170}}
+{"ts":"2026-12-09T12:28:19.904Z","kind":"seq","payload":{"type":"session.execution.started","sid":"ses_da5399f90ffe3jjzSFBnC7qoQw","seq":40,"version":1,"pid":45170}}
+{"ts":"2026-12-09T12:28:22.102Z","kind":"seq","payload":{"type":"session.execution.succeeded","sid":"ses_da5399f90ffe3jjzSFBnC7qoQw","seq":50,"version":1,"pid":45170}}

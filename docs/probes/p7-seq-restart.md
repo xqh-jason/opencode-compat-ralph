@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-12-09 |
 | Host | OpenCode 2.4.5 |
-| Method | `test/probes/seq-logger.ts` logs every `session.execution.*` with `durable.seq` and `process.pid`; run one turn, then resume the same session with a new `opencode run -s <sessionID>` process |
+| Method | `test/probes/seq-logger.ts` logs every `session.execution.*` with `durable.seq` and `process.pid`; run a prompt, then resume the same session with a new `opencode run -s <sessionID>` process |
 | Artifact | [../../test/fixtures/p7-seq-restart.jsonl](../../test/fixtures/p7-seq-restart.jsonl) |
 | Commands | `opencode run --standalone --archived --format json -m opencode-go/deepseek-v4.1-flash "Reply with exactly: SEQ-A"`, then the same with `-s <sessionID>` and `... SEQ-B` |
 
