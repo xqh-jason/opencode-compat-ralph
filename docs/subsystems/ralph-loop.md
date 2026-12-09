@@ -6,7 +6,7 @@ Owns entry parsing, the guard, the judge, the send path and per-session state fo
 
 ## Source of truth
 
-Behaviour and invariants: [../requirements.md](../requirements.md) sections 2-6. Host surface: `types/host.d.ts`. Measured behaviour: [../probes/p1-events.md](../probes/p1-events.md) and [../probes/p5-storage.md](../probes/p5-storage.md).
+Behaviour and invariants: [../requirements.md](../requirements.md) sections 2-6. Runtime state shape: `src/lib/state.ts`. Host surface: `types/host.d.ts`. Measured behaviour: [../probes/p1-events.md](../probes/p1-events.md) and [../probes/p5-storage.md](../probes/p5-storage.md).
 
 ## Runtime path
 

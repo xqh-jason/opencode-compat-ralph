@@ -33,3 +33,10 @@ A field that is assigned but never read is a missing guard that looks implemente
 ### Evidence
 `src/lib/engine.ts` and `test/loop.test.ts`
 seen×1
+
+## Make every assertion able to fail before you trust it
+### Why
+A check whose expected failure cannot be produced is a decoration: fixtures with literal backslashes and a clean-room pass keyed on a phrase the model was told to print both stayed green while proving nothing.
+### Evidence
+`test/fixtures/m1/` and `scripts/clean-room.sh`; see the 2026-12-10 nightly audit in `docs/reviews/`
+seen×2

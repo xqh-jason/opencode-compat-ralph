@@ -4,7 +4,7 @@
 |---|---|
 | Version | **v0.3 (depth pass)** |
 | Date | 2026-12-09 |
-| Status | Probes P1–P5 are done and recorded; **M1 implementation is in progress** |
+| Status | Probes P1–P7 recorded; **M1 and M2 complete, M3 dry-run verified; publication pending a human** |
 | Project name | `opencode-compat-ralph` |
 | Command | `/ralph`, plus the `RALPH max=N` message prefix for CI |
 | Target | OpenCode 2.4.5 (CLI / TUI / desktop share one server) |
