@@ -1,0 +1,23 @@
+{
+  "event": "session.usage.updated",
+  "trace": "../test/fixtures/p4-usage.jsonl",
+  "observed": "2026-12-09",
+  "host": "OpenCode 2.4.5",
+  "dataShape": {
+    "sessionID": "string",
+    "cost": "number",
+    "tokens": {
+      "input": "number",
+      "output": "number",
+      "reasoning": "number",
+      "cache": { "read": "number", "write": "number" }
+    }
+  },
+  "notes": [
+    "Two or more events are emitted per short run; values grow within a turn, so treat them as cumulative session totals, not per-step deltas.",
+    "The event carries no durable.seq.",
+    "session.usage.recorded was not emitted in any observed run.",
+    "cost was 0 for the opencode-go subscription and cannot be used as a budget signal.",
+    "The committed trace is one session; other runs show the same field shape."
+  ]
+}

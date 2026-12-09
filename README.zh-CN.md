@@ -1,0 +1,72 @@
+# opencode-compat-ralph
+
+> 不是给 OpenCode 分支用的插件桥，也不是格式转换器。它把 Claude Code 插件的 hook 语义，按 OpenCode 原生事件模型逐个重放。
+>
+> Unofficial. 与 Anthropic 及 OpenCode 团队均无关联。
+
+`/ralph` 会把同一段 prompt 反复喂回同一个会话，直到模型报告完成、触达迭代上限，或你插话为止。它是 `ralph-loop` 插件里 "Ralph Wiggum" 循环的重写版，不是原文件翻译。
+
+**状态：** 预发布。等价性 spike 与五个宿主探针已实测并留档于 [docs/probes/](./docs/probes/)；打包版本（M1）开发中，尚未发布到 npm。
+
+## 为什么是重写
+
+原版循环是一个 Claude Code `Stop` hook：脚本拦截会话退出并把 prompt 回灌。OpenCode 没有退出拦截、没有 stdin JSON 协议、也没有 JSONL transcript，所以这套机制无法照搬。重写保留行为，替换管线：
+
+| 原版 | 本项目 |
+|---|---|
+| 声明式 `hooks.json` | TypeScript 插件模块 |
+| 拦截会话退出 | 回合结束后补发 |
+| Markdown 状态文件配 `sed` 与 `awk` | `ctx.storage`，按会话一条记录 |
+| transcript 全文匹配 `<promise>` | 只看正文；promise 必须是最后三个非空行之一的整行内容 |
+| 迭代上限默认无限 | `max` 必填 |
+| 无预算 | 轮数、token、墙钟三维 |
+| 不处理插话 | 一插话即让位 |
+
+## 用法
+
+```
+/ralph max=5 promise="RALPH_DONE" <task>
+RALPH max=5 <task>
+```
+
+- `max` 必填，且至少为 1。
+- promise 是 assistant 正文最后三个非空行之一的整行内容，或可选 `verify` 命令退出码为 0 时停止。
+- 你发新消息时循环暂停，不抢跑。
+- `/ralph-cancel` 清理状态。
+- 每步一行日志，跑完可以只看日志复原轨迹。
+
+## 工作原理
+
+```mermaid
+flowchart LR
+  E["入口<br/>/ralph 或 RALPH max=N"] --> S[("ctx.storage<br/>ralph:sessionID")]
+  G["守卫<br/>重入 · 插话 · 预算"] --> J["判定<br/>只取正文 · promise · verify"]
+  EV["session.execution.succeeded"] --> G
+  S --> G
+  J -->|完成| F["FINISHED"]
+  J -->|未完成| SEND["下一轮<br/>session.synthetic"] --> S
+```
+
+循环集中在一个子系统里；状态机与失败路径见 [docs/subsystems/ralph-loop.md](./docs/subsystems/ralph-loop.md)（英文）。
+
+## 本项目依赖的 OpenCode 事实
+
+以下结论在 OpenCode 2.4.5 上实测，每次升级都需复验：
+
+1. 没有 `session.idle`。回合结束信号是 `session.execution.succeeded`。
+2. `ctx.session.context()` 收扁平入参 `{ sessionID }`，不是 V1 client 的嵌套 path。
+3. assistant 的正文与 reasoning 在 `content[]` 里混排，只有 `type === "text"` 可参与判定。
+4. `ctx.session.synthetic` 发出的消息不会出现在 user 列表里，因此插话以 `session.execution.interrupted` 事件为准，新 user message id 作兜底。
+
+## 开发
+
+```
+bun test
+./scripts/check-docs.sh --dir .
+```
+
+仓内文档以英文为准，本文件是译本，不得引入英文 README 里没有的事实。流程、规则与决策都在 `docs/` 下，入口见 [AGENTS.md](./AGENTS.md)。
+
+## 许可
+
+MIT。循环思路来自 Geoffrey Huntley 的 "Ralph Wiggum" 技术；原插件是 Anthropic 以 MIT 许可发布的 `ralph-loop`。

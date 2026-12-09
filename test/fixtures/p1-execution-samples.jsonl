@@ -1,0 +1,2 @@
+{"id":"evt_259d1dd0a001Cid60eXMvfEvdm","created":1796803255562,"type":"session.execution.failed","durable":{"aggregateID":"ses_da62e336cffeviyT43BJXtZtFj","seq":6,"version":1},"data":{"sessionID":"ses_da62e336cffeviyT43BJXtZtFj","error":{"type":"provider.no-route","message":"Model unavailable: opencode-go/does-not-exist"}}}
+{"id":"evt_259d1a9df001vXAzt6bOI8UlcM","created":1796803242464,"type":"session.execution.interrupted","durable":{"aggregateID":"ses_da62e6b34ffexAIWbp4bbaGECK","seq":8,"version":1},"data":{"sessionID":"ses_da62e6b34ffexAIWbp4bbaGECK","reason":"user"}}

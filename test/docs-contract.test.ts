@@ -1,0 +1,61 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = join(import.meta.dir, "..");
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+describe("repository contract", () => {
+  test("README opens with the positioning statement", () => {
+    const head = read("README.md").split("\n").slice(0, 12).join("\n");
+    expect(head).toContain("Not a plugin bridge for OpenCode forks");
+    expect(head).toContain("Unofficial");
+  });
+
+  test("the Chinese README carries the same positioning statement", () => {
+    const zh = read("README.zh-CN.md");
+    expect(zh).toContain("Unofficial");
+    expect(zh).toContain("opencode-compat-ralph");
+  });
+
+  test("document entry points exist", () => {
+    for (const path of [
+      "AGENTS.md",
+      "LESSONS.md",
+      "docs/requirements.md",
+      "docs/process.md",
+      "docs/code-standards.md",
+      "docs/acceptance.md",
+      "docs/subsystems/ralph-loop.md",
+      "open-questions.md"
+    ]) {
+      expect(existsSync(join(root, path))).toBe(true);
+    }
+  });
+  test("the host contract is vendored, not imported from the published package", () => {
+    const pkg = JSON.parse(read("package.json"));
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+    expect(Object.keys(deps).some((name) => name.startsWith("@opencode-ai/"))).toBe(false);
+    const types = read("types/host.d.ts");
+    expect(types).toContain("PluginContext");
+    expect(types).toContain("session.execution");
+    expect(types.includes("session.idle")).toBe(false);
+  });
+
+  test("CI runs the same three commands as the local gate", () => {
+    const ci = read(".github/workflows/checks.yml");
+    for (const command of ["bun test", "bun run typecheck", "./scripts/check-docs.sh"]) {
+      expect(ci).toContain(command);
+    }
+  });
+  test("README rules match the pinned promise and interruption rules", () => {
+    const en = read("README.md");
+    expect(en).toContain("entire content of one of the last three non-empty lines");
+    expect(en).toContain("with a new user message id as the fallback");
+    expect(en).toContain("session.execution.interrupted");
+    const zh = read("README.zh-CN.md");
+    expect(zh).toContain("最后三个非空行之一的整行内容");
+    expect(zh).toContain("作兜底");
+    expect(zh).toContain("session.execution.interrupted");
+  });
+});

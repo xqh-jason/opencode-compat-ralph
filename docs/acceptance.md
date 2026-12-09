@@ -1,0 +1,28 @@
+# Acceptance table
+
+One row per requirement. "Evidence" points at a path inside this repo or a runnable command; "Open" rows point at where the evidence will live.
+
+| Requirement ID | How to verify | Evidence | Status |
+|---|---|---|---|
+| E8 | `./scripts/check-docs.sh --dir .` exits 0 | `scripts/check-docs.sh` | Locked |
+| E9 | README first screen carries the positioning statement and the Unofficial line | `test/docs-contract.test.ts` | Locked |
+| P1 | All four execution events observed with payloads | `docs/probes/p1-events.md`, `test/fixtures/p1-events.jsonl`, `test/fixtures/p1-execution-samples.jsonl` | Locked |
+| P2 | Loading scope, entry form, runtime and import resolution measured | `docs/probes/p2-loading.md` | Locked |
+| P3 | Command `execute` argument shape recorded | `docs/probes/p3-command.md` | Locked |
+| P4 | Usage payload fields and event name recorded | `docs/probes/p4-usage.json`, `test/fixtures/p4-usage.jsonl` | Locked |
+| P5 | Storage surface, scan form, persistence and cleanup measured | `docs/probes/p5-storage.md` | Locked |
+| I1–I7 | Each invariant has a test that failed before the fix | `test/invariants/` (planned) | Open |
+| M1-01 | Six regression fixtures pass: done, max, budget, paused, corrupt state, verify failure | `test/loop.test.ts` (planned) | Open |
+| M1-02 | `session.execution.failed` ends the run as failed and never sends another iteration | `test/loop.test.ts` (planned) | Open |
+| M1-03 | A duplicate `durable.seq` never produces a second send | `test/loop.test.ts` (planned) | Open |
+| M2-01 | Labelled evaluation set of at least 30 cases, 100% correct verdicts | `test/eval/` (planned) | Open |
+| M3-01 | Clean-room install plus one scripted session in a fresh directory | `scripts/clean-room.sh` (planned) | Open |
+
+## Conventions
+
+- Evidence is a path or a command, or both; a row without evidence is a row that is not done.
+- A row flips to Locked only once its evidence can be re-run by someone else.
+- The requirement ID must match the requirements document or a probe so the two can be joined.
+- "Open" rows name the path where proof will live; the path may not exist yet, which is exactly why the row is Open.
+
+Entry point: [AGENTS.md](../AGENTS.md). Incident log: [LESSONS.md](../LESSONS.md).

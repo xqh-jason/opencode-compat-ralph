@@ -1,0 +1,24 @@
+{
+  "name": "opencode-compat-ralph",
+  "version": "0.0.0",
+  "description": "Replay Claude Code's ralph-loop plugin semantics on OpenCode's native event model. Unofficial.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "ralph",
+    "ralph-loop",
+    "claude-code",
+    "compat"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "./scripts/check-docs.sh --dir ."
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}
