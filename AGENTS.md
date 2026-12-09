@@ -1,6 +1,6 @@
 # opencode-compat-ralph — entry points
 
-This file is an index plus a few hard rules. Long-form reasoning, tutorials and design detail live in the documents it points to.
+This file is an index plus two working norms. Anything a command can check lives in a test or the gate, not here.
 
 ## Read first
 
@@ -14,19 +14,14 @@ This file is an index plus a few hard rules. Long-form reasoning, tutorials and 
 | See what is still unverified | [open-questions.md](./open-questions.md) |
 | Review someone else's change | [docs/process.md](./docs/process.md), [docs/nightly-review.md](./docs/nightly-review.md) |
 
-## Hard rules
+## Working norms
 
-- [ ] Every OpenCode event and API call goes through `src/host.ts`; no other module touches `ctx.*` directly.
-- [ ] A loop never starts without an explicit iteration cap (`max`).
-- [ ] Completion judging reads only `content[type === "text"]`; reasoning text must never count.
-- [ ] Interruption pauses on `session.execution.interrupted` first and falls back to a new user message id; text comparison is never used.
-- [ ] `tsc --noEmit` passes against the vendored `types/host.d.ts`; the plugin context is never imported from `@opencode-ai/plugin`.
-- [ ] `./scripts/check-docs.sh --dir .` exits 0 before any commit.
-- [ ] Repository documents are English-first; `README.zh-CN.md` is a translation and must not introduce facts absent from `README.md`.
-- [ ] No secrets, local absolute paths or private hostnames in committed files (enforced by gate items G2 and G3).
+- [ ] One change, one purpose; an unrelated edit becomes another task brief.
+- [ ] A host fact enters `docs/probes/` with its artifact; summaries point at it instead of restating it.
+
+Everything else that used to be a rule is now checkable: read `test/spec-contract.test.ts`, `test/docs-contract.test.ts`, `test/fixtures.test.ts` and `./scripts/check-docs.sh` before assuming a sentence is the only guard.
 
 ## Not in this file
 
-- Tutorials and design reasoning belong in `docs/`, not here; this file only keeps pointers.
-- Hard rules cap at 15; anything beyond that belongs in the three tables of [docs/code-standards.md](./docs/code-standards.md).
-- Incident detail belongs in [LESSONS.md](./LESSONS.md), not in a hard rule.
+- Tutorials and design reasoning belong in `docs/`; this file keeps pointers.
+- Incident detail belongs in [LESSONS.md](./LESSONS.md).
