@@ -2,7 +2,7 @@
 
 ## Responsibilities and boundaries
 
-Owns entry parsing, the guard, the judge, the sender and per-session state for one loop. Does not own other Claude hook events, transcript conversion, anything under `.claude/`, or a GUI.
+Owns entry parsing, the guard, the judge, the send path and per-session state for one loop. Does not own other Claude hook events, transcript conversion, anything under `.claude/`, or a GUI.
 
 ## Source of truth
 
@@ -22,7 +22,7 @@ See invariants I1-I7 and requirements R4/R6. This page does not restate the mach
 - A loop cannot start without `max`.
 - A duplicate `durable.seq` or a repeated judged message id never produces a second send.
 - `execution.failed` ends the run; `execution.interrupted` pauses.
-- The verify child is the only process this subsystem may spawn.
+- The verify child is the only process this subsystem may spawn; it is killed on timeout, pause, cancel and plugin cleanup.
 - Storage is project-scoped and outlives the session; keys are swept by TTL because session deletion does not remove them.
 
 ## Verification

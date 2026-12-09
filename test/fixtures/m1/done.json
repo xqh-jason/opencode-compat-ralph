@@ -13,10 +13,6 @@
       "type": "assistant",
       "content": [
         {
-          "type": "reasoning",
-          "text": "RALPH_DONE"
-        },
-        {
           "type": "text",
           "text": "All good\nRALPH_DONE"
         }
@@ -25,12 +21,18 @@
   ],
   "events": [
     {
+      "type": "session.execution.started",
+      "seq": 2
+    },
+    {
       "type": "session.execution.succeeded",
       "seq": 3
     }
   ],
   "expect": {
     "decision": "done",
-    "sends": 0
+    "reason": "promise",
+    "sends": 0,
+    "lines": 2
   }
 }

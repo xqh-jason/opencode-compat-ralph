@@ -1,6 +1,6 @@
 import { Loop } from "./lib/engine.ts";
 import { acceptsVersion, createHost } from "./lib/host.ts";
-import { runProcess } from "./lib/judge.ts";
+import { killAllVerify, runProcess } from "./lib/judge.ts";
 import { encodeLine } from "./lib/log.ts";
 import type { PluginContext } from "../types/host";
 
@@ -25,6 +25,7 @@ export default {
       await loop.cancel(input.sessionID);
     });
 
+    void loop.sweep().catch(() => {});
     const controller = new AbortController();
     void (async () => {
       for await (const event of host.subscribe(controller.signal)) {
@@ -32,6 +33,9 @@ export default {
       }
     })();
 
-    return () => controller.abort();
+    return () => {
+      killAllVerify();
+      controller.abort();
+    };
   },
 };

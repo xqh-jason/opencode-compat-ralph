@@ -1,6 +1,6 @@
 {
   "id": "budget",
-  "entry": "max=5 tokens=100\\nFix the bug",
+  "entry": "max=5 tokens=100\nFix the bug",
   "origin": "command",
   "messages": [
     {
@@ -14,22 +14,34 @@
       ]
     }
   ],
-  "usage": {
-    "input": 90,
-    "output": 20
-  },
+  "usage": [
+    {
+      "input": 50,
+      "output": 0
+    },
+    {
+      "input": 120,
+      "output": 30
+    }
+  ],
   "events": [
     {
       "type": "session.usage.updated",
       "seq": 4
     },
     {
-      "type": "session.execution.succeeded",
+      "type": "session.usage.updated",
       "seq": 5
+    },
+    {
+      "type": "session.execution.succeeded",
+      "seq": 6
     }
   ],
   "expect": {
     "decision": "budget",
-    "sends": 0
+    "reason": "tokens",
+    "sends": 0,
+    "lines": 2
   }
 }

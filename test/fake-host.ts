@@ -11,6 +11,7 @@ export class FakeHost implements Host {
   sends: string[] = [];
   failSynthetic = false;
   failPrompt = false;
+  promptAppearsAsUser = false;
   notices: string[] = [];
   handlers = new Map<string, (input: SessionCommandInput) => Promise<void>>();
 
@@ -22,6 +23,11 @@ export class FakeHost implements Host {
     remove: async (key) => {
       this.storageMap.delete(key);
     },
+    scan: async (input: { prefix: string }) => ({
+      entries: [...this.storageMap.entries()]
+        .filter(([key]) => key.startsWith(input.prefix))
+        .map(([key, value]) => ({ key, value })),
+    }),
   };
 
   subscribe(): AsyncIterable<HostEvent> {
@@ -40,6 +46,7 @@ export class FakeHost implements Host {
   async prompt(_sessionID: string, text: string): Promise<void> {
     if (this.failPrompt) throw new Error("prompt failed");
     this.sends.push(text);
+    if (this.promptAppearsAsUser) this.messages = [...this.messages, { id: "prompt-" + this.sends.length, type: "user", text }];
   }
 
   async interrupt(): Promise<void> {}

@@ -1,6 +1,6 @@
 {
   "id": "max",
-  "entry": "max=2\\nFix the bug",
+  "entry": "max=2\nFix the bug",
   "origin": "command",
   "messages": [
     {
@@ -16,16 +16,52 @@
   ],
   "events": [
     {
+      "type": "session.execution.started",
+      "seq": 2
+    },
+    {
       "type": "session.execution.succeeded",
       "seq": 3
     },
     {
-      "type": "session.execution.succeeded",
+      "type": "session.execution.started",
       "seq": 4
+    },
+    {
+      "type": "session.execution.succeeded",
+      "seq": 5
     }
   ],
   "expect": {
     "decision": "max",
-    "sends": 1
-  }
+    "reason": "max",
+    "sends": 1,
+    "lines": 3
+  },
+  "turns": [
+    [
+      {
+        "id": "a1",
+        "type": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "still working"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "id": "a2",
+        "type": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "still working"
+          }
+        ]
+      }
+    ]
+  ]
 }

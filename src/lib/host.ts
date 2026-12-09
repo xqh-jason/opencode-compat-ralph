@@ -42,6 +42,10 @@ export function createHost(ctx: PluginContext): Host {
       remove: async (key) => {
         await ctx.storage.remove(key);
       },
+      scan: async (input) => {
+        const result = await ctx.storage.scan({ prefix: input.prefix });
+        return { entries: result.entries.map((entry) => ({ key: entry.key, value: entry.value })) };
+      },
     },
     register: async (name, description, execute) => {
       await ctx.command.transform((editor) =>

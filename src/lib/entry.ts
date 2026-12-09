@@ -72,11 +72,15 @@ export function parseEntry(input: string, origin: "command" | "prefix"): ParsedE
     index += 1;
   }
   const task = tokens.slice(index).join(" ").trim();
+  const integer = (raw: string | undefined): number | null => {
+    if (raw === undefined || !/^\d+$/.test(raw)) return null;
+    return Number.parseInt(raw, 10);
+  };
   if (!("max" in values)) return { error: "max is required" };
-  const max = Number.parseInt(values.max ?? "", 10);
-  if (!Number.isInteger(max) || max < 1) return { error: "max must be an integer >= 1" };
-  const tokensBudget = values.tokens === undefined ? 0 : Number.parseInt(values.tokens, 10);
-  if (!Number.isInteger(tokensBudget) || tokensBudget < 0) return { error: "tokens must be an integer >= 0" };
+  const max = integer(values.max);
+  if (max === null || max < 1) return { error: "max must be an integer >= 1" };
+  const tokensBudget = values.tokens === undefined ? 0 : integer(values.tokens);
+  if (tokensBudget === null || tokensBudget < 0) return { error: "tokens must be an integer >= 0" };
   const wallMs = values.wall === undefined ? DEFAULT_WALL_MS : parseDuration(values.wall);
   if (wallMs === null) return { error: "wall must look like 90s, 30m or 2h" };
   if (!task) return { error: "task body is empty" };

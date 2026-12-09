@@ -33,6 +33,10 @@ One short session returned three messages:
 
 The list can contain an `idle` entry, so a reader must filter by `type` rather than assume every element is a message.
 
+## Synthetic sends stay out of the context
+
+A plugin called `ctx.session.synthetic({ text: "SYNTHETIC-MARKER", delivery: "queue" })` and read `ctx.session.context` again after 1.5 s. The user list was unchanged: no user entry with the synthetic text or a new id appeared. Interruption detection still needs the message-id fallback, but it will not trip on the loop's own synthetic sends.
+
 ## Limits
 
 - One session, no tools; assistant tool parts were not observed here.

@@ -144,7 +144,7 @@ describe("specification contract", () => {
     scan("src");
     expect(offenders).toEqual([]);
   });
-  test("only the verify runner may spawn, and the loop makes no network call", () => {
+  test("only the host adapter names ctx, only the verify runner spawns, and the loop writes nothing", () => {
     if (!exists("src")) return;
     const offenders: string[] = [];
     const scan = (dir: string) => {
@@ -154,8 +154,10 @@ describe("specification contract", () => {
         if (statSync(abs).isDirectory()) scan(rel);
         else if (rel.endsWith(".ts")) {
           const body = readFileSync(abs, "utf8");
-          if (body.includes("node:child_process") && rel !== "src/lib/judge.ts") offenders.push(rel);
-          if (/\bfetch\(/.test(body)) offenders.push(rel);
+          const usesCtx = /\bctx\.[a-z]/i.test(body) || /=\s*ctx\b/.test(body) || /\bfrom\s+ctx\b/.test(body);
+          if (usesCtx && rel !== "src/lib/host.ts") offenders.push(rel + ":ctx");
+          if (rel !== "src/lib/judge.ts" && /node:child_process|node:fs|from\s+"fs"|Bun\.spawn|globalThis\.fetch/.test(body)) offenders.push(rel + ":spawn-or-fs");
+          if (/\bfetch\(|import\(/.test(body)) offenders.push(rel + ":network-or-dynamic-import");
         }
       }
     };

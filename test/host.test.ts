@@ -31,13 +31,14 @@ describe("host adapter", () => {
   });
   test("an unsupported version refuses to start", async () => {
     const notices: string[] = [];
+    let registrations = 0;
     const ctx = {
       app: { name: "desktop", version: "2.5.0", channel: "latest" },
       location: { directory: "/tmp/x" },
       event: { subscribe: () => (async function* () {})() },
       session: { context: async () => [], synthetic: async () => {}, prompt: async () => {}, interrupt: async () => {} },
       storage: { get: async () => undefined, set: async () => {}, remove: async () => {}, scan: async () => ({ entries: [] }) },
-      command: { transform: async () => {} },
+      command: { transform: async () => { registrations += 1; } },
     } as unknown as PluginContext;
     const original = console.error;
     console.error = (line: string) => notices.push(line);
@@ -47,5 +48,6 @@ describe("host adapter", () => {
       console.error = original;
     }
     expect(notices.some((line) => line.includes("unsupported host version"))).toBe(true);
+    expect(registrations).toBe(0);
   });
 });

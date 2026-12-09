@@ -12,12 +12,16 @@ const store = () => {
     remove: async (key: string) => {
       map.delete(key);
     },
+    scan: async (input: { prefix: string }) => ({
+      entries: [...map.entries()].filter(([key]) => key.startsWith(input.prefix)).map(([key, value]) => ({ key, value })),
+    }),
   };
 };
 
 const state = (overrides: Partial<State> = {}): State => ({
   version: 1, active: true, iteration: 1, max: 3, promise: "D", tokens: 0, wallMs: 1000,
-  task: "t", startedAt: 0, updatedAt: 0, tokensSoFar: 0, lastSeq: 0, lastJudgedId: "", lastUserID: "", lastSent: "",
+  task: "t", startedAt: 0, updatedAt: 0, tokensSoFar: 0, tokenBase: -1, lastSeq: 0, lastEventAt: 0,
+  lastJudgedId: "", lastUserID: "", lastSent: "", degradeLogged: false,
   ...overrides,
 });
 
@@ -37,12 +41,14 @@ describe("state", () => {
     expect(await loadState(s, "x", 10, () => {})).toBeNull();
   });
 
-  test("an inactive state older than the TTL is discarded, an active one is kept", async () => {
+  test("any state older than the TTL is discarded", async () => {
     const s = store();
     await s.set(stateKey("x"), state({ active: false, updatedAt: 0 }));
     expect(await loadState(s, "x", STATE_TTL_MS + 1, () => {})).toBeNull();
     await s.set(stateKey("y"), state({ active: true, updatedAt: 0 }));
-    expect(await loadState(s, "y", STATE_TTL_MS + 1, () => {})).not.toBeNull();
+    expect(await loadState(s, "y", STATE_TTL_MS + 1, () => {})).toBeNull();
+    await s.set(stateKey("z"), state({ updatedAt: 100 }));
+    expect(await loadState(s, "z", 200, () => {})).not.toBeNull();
   });
 
   test("the lease yields to a live owner and expires", async () => {

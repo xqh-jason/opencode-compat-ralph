@@ -1,6 +1,6 @@
 {
   "id": "paused",
-  "entry": "max=5\\nFix the bug",
+  "entry": "max=5\nFix the bug",
   "origin": "command",
   "messages": [
     {
@@ -23,6 +23,8 @@
   ],
   "expect": {
     "decision": "paused",
-    "sends": 0
+    "reason": "interrupted",
+    "sends": 0,
+    "lines": 2
   }
 }

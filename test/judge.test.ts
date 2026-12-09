@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { judge, lastAssistant, promiseHit, textOf, type Runner } from "../src/lib/judge.ts";
+import { judge, lastAssistant, promiseHit, runProcess, textOf, type Runner } from "../src/lib/judge.ts";
 import type { SessionMessage } from "../types/host";
 
 const assistant = (text: string, reasoning = ""): SessionMessage => ({
@@ -12,6 +12,8 @@ const assistant = (text: string, reasoning = ""): SessionMessage => ({
 });
 
 const ok: Runner = async () => ({ code: 0, timedOut: false, output: "" });
+const run = (input: { text: string; verify?: string; runner: Runner }) =>
+  judge({ ...input, promise: "D", cwd: "/", sessionID: "s" });
 
 describe("judging", () => {
   test("the promise must be a whole line among the last three non-empty lines", () => {
@@ -37,10 +39,21 @@ describe("judging", () => {
   });
 
   test("verify decides after the promise", async () => {
-    expect((await judge({ text: "x", promise: "D", cwd: "/", runner: ok })).done).toBe(false);
-    expect((await judge({ text: "D", promise: "D", cwd: "/", runner: ok })).done).toBe(true);
-    expect((await judge({ text: "D", promise: "D", cwd: "/", verify: "true", runner: ok })).reason).toBe("verify");
-    expect((await judge({ text: "D", promise: "D", cwd: "/", verify: "false", runner: async () => ({ code: 1, timedOut: false, output: "" }) })).done).toBe(false);
-    expect((await judge({ text: "D", promise: "D", cwd: "/", verify: "sleep", runner: async () => ({ code: null, timedOut: true, output: "" }) })).reason).toBe("verify-timeout");
+    expect((await run({ text: "x", runner: ok })).done).toBe(false);
+    expect((await run({ text: "D", runner: ok })).done).toBe(true);
+    expect((await run({ text: "D", verify: "true", runner: ok })).reason).toBe("verify");
+    expect((await run({ text: "D", verify: "false", runner: async () => ({ code: 1, timedOut: false, output: "" }) })).done).toBe(false);
+    expect((await run({ text: "D", verify: "sleep", runner: async () => ({ code: null, timedOut: true, output: "" }) })).reason).toBe("verify-timeout");
+  });
+
+  test("runProcess enforces cwd, timeout and a byte tail", async () => {
+    const cwd = process.cwd();
+    const pwd = await runProcess("pwd", { cwd, timeoutMs: 5_000, sessionID: "t1" });
+    expect(pwd.output.trim()).toBe(cwd);
+    expect(pwd.code).toBe(0);
+    const slow = await runProcess("sleep 5", { cwd, timeoutMs: 100, sessionID: "t2" });
+    expect(slow.timedOut).toBe(true);
+    const tail = await runProcess("printf 'abcdefghij'", { cwd, timeoutMs: 5_000, sessionID: "t3" });
+    expect(tail.output).toBe("abcdefghij");
   });
 });

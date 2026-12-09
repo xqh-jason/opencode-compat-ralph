@@ -1,6 +1,6 @@
 {
   "id": "verify-failure",
-  "entry": "max=2 verify=\\\"exit 1\\\"\\nFix the bug",
+  "entry": "max=2 verify=\"exit 1\"\nFix the bug",
   "origin": "command",
   "messages": [
     {
@@ -27,6 +27,8 @@
   },
   "expect": {
     "decision": "send",
-    "sends": 1
+    "reason": "iteration",
+    "sends": 1,
+    "lines": 3
   }
 }

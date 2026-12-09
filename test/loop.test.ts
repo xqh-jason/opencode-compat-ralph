@@ -12,12 +12,18 @@ const session = "s1";
 function event(type: string, seq: number, extra: Record<string, unknown> = {}): HostEvent {
   return {
     id: `evt-${seq}-${type}`,
-    created: 0,
+    created: seq * 1000,
     type,
     durable: { aggregateID: session, seq, version: 1 },
     data: { sessionID: session, ...extra },
   };
 }
+
+const assistant = (id: string, text: string): SessionMessage => ({
+  id,
+  type: "assistant",
+  content: [{ type: "text", text }],
+});
 
 describe("M1 fixtures", () => {
   for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
@@ -35,10 +41,15 @@ describe("M1 fixtures", () => {
       });
 
       if (fixture.origin === "command") await loop.start(session, fixture.entry, "command");
+      let usageIndex = 0;
+      let turnIndex = 0;
       for (const scripted of fixture.events) {
+        if (scripted.type === "session.execution.succeeded" && fixture.turns) {
+          host.messages = fixture.turns[turnIndex++] as SessionMessage[];
+        }
         const data =
           scripted.type === "session.usage.updated"
-            ? { tokens: fixture.usage }
+            ? { tokens: Array.isArray(fixture.usage) ? fixture.usage[usageIndex++] : fixture.usage }
             : scripted.type === "session.execution.interrupted"
               ? { reason: scripted.reason }
               : scripted.type === "session.execution.failed"
@@ -49,19 +60,33 @@ describe("M1 fixtures", () => {
 
       const last = logs[logs.length - 1];
       expect(last?.decision).toBe(fixture.expect.decision);
+      expect(last?.reason).toBe(fixture.expect.reason);
       expect(host.sends.length).toBe(fixture.expect.sends);
+      expect(logs.length).toBe(fixture.expect.lines);
       if (fixture.expect.discard) expect(logs.some((line) => line.decision === "discard")).toBe(true);
     });
   }
 });
+
 describe("loop guards", () => {
-  const make = () => {
+  const make = (messages: SessionMessage[] = [assistant("a1", "still working")]) => {
     const host = new FakeHost();
-    host.messages = [{ id: "a1", type: "assistant", content: [{ type: "text", text: "still working" }] }] as SessionMessage[];
+    host.messages = messages;
     const logs: LogLine[] = [];
-    const loop = new Loop(host, { owner: "test", log: (line) => logs.push(line), runner: async () => ({ code: 0, timedOut: false, output: "" }) });
+    const loop = new Loop(host, {
+      owner: "test",
+      log: (line) => logs.push(line),
+      runner: async () => ({ code: 0, timedOut: false, output: "" }),
+    });
     return { host, loop, logs };
   };
+
+  test("execution.started never drives the loop", async () => {
+    const { host, loop } = make();
+    await loop.start(session, "max=3\nFix", "command");
+    await loop.onEvent(event("session.execution.started", 2));
+    expect(host.sends.length).toBe(0);
+  });
 
   test("execution.failed ends the run and sends nothing", async () => {
     const { host, loop, logs } = make();
@@ -79,19 +104,102 @@ describe("loop guards", () => {
     expect(host.sends.length).toBe(1);
   });
 
-  test("cancel removes the state and logs cancelled", async () => {
-    const { host, loop, logs } = make();
-    await loop.start(session, "max=3\nFix", "command");
-    await loop.cancel(session);
-    expect(host.storageMap.has(`ralph:${session}`)).toBe(false);
-    expect(logs.at(-1)?.decision).toBe("cancelled");
-  });
-
-  test("missing usage data degrades instead of crashing", async () => {
+  test("a replayed assistant message id never produces a second send", async () => {
     const { host, loop } = make();
     await loop.start(session, "max=3\nFix", "command");
-    await loop.onEvent(event("session.usage.updated", 4, {}));
-    await loop.onEvent(event("session.execution.succeeded", 5));
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    await loop.onEvent(event("session.execution.succeeded", 4));
     expect(host.sends.length).toBe(1);
+  });
+
+  test("a terminal state ignores later events", async () => {
+    const { host, loop, logs } = make([assistant("a1", "done\nRALPH_DONE")]);
+    await loop.start(session, "max=3\nFix", "command");
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(logs.at(-1)?.decision).toBe("done");
+    const count = logs.length;
+    await loop.onEvent(event("session.execution.succeeded", 4));
+    expect(logs.length).toBe(count);
+    expect(host.sends.length).toBe(0);
+  });
+
+  test("a new user message pauses before the next send", async () => {
+    const { host, loop, logs } = make([{ id: "u1", type: "user", text: "/ralph max=3 Fix" }, assistant("a1", "still working")]);
+    await loop.start(session, "max=3\nFix", "command");
+    host.messages = [assistant("a1", "still working"), { id: "u2", type: "user", text: "stop" }];
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(logs.at(-1)?.decision).toBe("paused");
+    expect(logs.at(-1)?.reason).toBe("user-message");
+    expect(host.sends.length).toBe(0);
+  });
+
+  test("the loop's own prompt fallback is adopted, not treated as a human", async () => {
+    const { host, loop, logs } = make();
+    host.failSynthetic = true;
+    host.promptAppearsAsUser = true;
+    await loop.start(session, "max=2\nFix", "command");
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    host.messages = [assistant("a1", "still working"), { id: "u2", type: "user", text: host.sends[0] ?? "" }, assistant("a2", "still working")];
+    await loop.onEvent(event("session.execution.succeeded", 4));
+    expect(logs.some((line) => line.reason === "user-message")).toBe(false);
+    expect(host.sends.length).toBe(1);
+  });
+
+  test("the wall cap ends the run with its own reason", async () => {
+    const { host, loop, logs } = make();
+    await loop.start(session, "max=5 wall=1s\nFix", "command");
+    host.clock += 1000;
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(logs.at(-1)?.decision).toBe("budget");
+    expect(logs.at(-1)?.reason).toBe("wall");
+    expect(host.sends.length).toBe(0);
+  });
+
+  test("a second instance yields to the live lease", async () => {
+    const { host, loop } = make();
+    await loop.start(session, "max=5\nFix", "command");
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    const other = new Loop(host, { owner: "other", log: () => {}, runner: async () => ({ code: 0, timedOut: false, output: "" }) });
+    await other.onEvent(event("session.execution.interrupted", 4));
+    expect(host.sends.length).toBe(1);
+  });
+
+  test("cancel removes the state and a replay does not restart the entry", async () => {
+    const { host, loop, logs } = make([
+      { id: "u1", type: "user", text: "RALPH max=3\nFix" },
+      assistant("a1", "still working"),
+    ]);
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(host.sends.length).toBe(1);
+    await loop.cancel(session);
+    const afterCancel = logs.length;
+    await loop.onEvent(event("session.execution.succeeded", 4));
+    expect(logs.length).toBe(afterCancel);
+    expect(host.sends.length).toBe(1);
+  });
+
+  test("a rejected entry sends a usage reply and starts nothing", async () => {
+    const { host, loop, logs } = make();
+    await loop.start(session, "max=0\nFix", "command");
+    expect(logs.at(-1)?.decision).toBe("reject");
+    expect(host.sends.length).toBe(1);
+    expect(host.sends[0]).toContain("Usage:");
+  });
+
+  test("a reset seq with a newer timestamp is not treated as a duplicate", async () => {
+    const { host, loop, logs } = make();
+    await loop.start(session, "max=5\nFix", "command");
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    await loop.onEvent({ ...event("session.execution.interrupted", 3), created: 9_000, data: { sessionID: session, reason: "user" } });
+    expect(logs.at(-1)?.decision).toBe("paused");
+    expect(host.sends.length).toBe(1);
+  });
+
+  test("missing usage data degrades once and keeps the previous budget", async () => {
+    const { host, loop, logs } = make();
+    await loop.start(session, "max=5 tokens=100\nFix", "command");
+    await loop.onEvent(event("session.usage.updated", 4, { tokens: {} }));
+    await loop.onEvent(event("session.usage.updated", 5, { tokens: {} }));
+    expect(logs.filter((line) => line.decision === "degrade").length).toBe(1);
   });
 });

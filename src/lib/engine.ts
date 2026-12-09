@@ -1,16 +1,17 @@
 import type { HostEvent, SessionMessage } from "../../types/host";
 import { parseEntry, taskPrompt, type ParseError, type ParsedEntry } from "./entry.ts";
-import { capsHit, isDuplicate, lastUserID, userMessageAfter } from "./guard.ts";
-import { judge, lastAssistant, textOf, type Runner } from "./judge.ts";
+import { capsHit, isDuplicate, lastUser, userMessageAfter } from "./guard.ts";
+import type { Host } from "./host.ts";
+import { judge, killVerify, lastAssistant, textOf, type Runner } from "./judge.ts";
 import { makeLine, type LogLine } from "./log.ts";
 import {
-  DEFAULT_PROMISE,
   acquireLease,
+  consumedKey,
   loadState,
   removeState,
   saveState,
+  sweep,
   type State,
-  type Store,
   type Terminal,
 } from "./state.ts";
 
@@ -20,8 +21,13 @@ export interface LoopOptions {
   owner: string;
 }
 
+const USAGE = 'Usage: /ralph max=N [promise=X] [verify="cmd"] [tokens=N] [wall=30m] <task>';
+
 export class Loop {
-  constructor(private readonly host: { version: string; cwd: string; storage: Store; context(sessionID: string): Promise<readonly SessionMessage[]>; synthetic(sessionID: string, text: string): Promise<void>; prompt(sessionID: string, text: string): Promise<void>; now(): number }, private readonly options: LoopOptions) {}
+  constructor(
+    private readonly host: Host,
+    private readonly options: LoopOptions,
+  ) {}
 
   private emit(session: string, state: State | null, decision: string, reason: string): void {
     const now = this.host.now();
@@ -42,14 +48,10 @@ export class Loop {
   }
 
   private async read(sessionID: string): Promise<readonly SessionMessage[]> {
-    try {
-      return await this.host.context(sessionID);
-    } catch {
-      return [];
-    }
+    return this.host.context(sessionID);
   }
 
-  private seed(parsed: ParsedEntry, sessionID: string, lastUser: string): State {
+  private seed(parsed: ParsedEntry, lastUserID: string): State {
     const now = this.host.now();
     return {
       version: 1,
@@ -64,10 +66,13 @@ export class Loop {
       startedAt: now,
       updatedAt: now,
       tokensSoFar: 0,
+      tokenBase: -1,
       lastSeq: 0,
+      lastEventAt: 0,
       lastJudgedId: "",
-      lastUserID: lastUser,
+      lastUserID,
       lastSent: "",
+      degradeLogged: false,
     };
   }
 
@@ -75,43 +80,67 @@ export class Loop {
     const parsed = parseEntry(input, origin);
     if ("error" in parsed) {
       this.emit(sessionID, null, "reject", (parsed as ParseError).error);
+      try {
+        await this.host.synthetic(sessionID, USAGE);
+      } catch {
+        try {
+          await this.host.prompt(sessionID, USAGE);
+        } catch {}
+      }
       return false;
     }
-    const messages = await this.read(sessionID);
-    const state = this.seed(parsed, sessionID, lastUserID(messages));
+    let messages: readonly SessionMessage[] = [];
+    try {
+      messages = await this.read(sessionID);
+    } catch {}
+    const user = lastUser(messages);
+    const state = this.seed(parsed, user?.id ?? "");
     await saveState(this.host.storage, sessionID, state);
+    if (origin === "prefix" && user) await this.host.storage.set(consumedKey(sessionID), user.id);
     this.emit(sessionID, state, "start", `max=${state.max}`);
     return true;
   }
 
   async cancel(sessionID: string): Promise<void> {
-    const state = await loadState(this.host.storage, sessionID, this.host.now(), (decision, reason) => this.emit(sessionID, null, decision, reason));
+    killVerify(sessionID);
+    try {
+      await this.host.interrupt(sessionID);
+    } catch {}
+    const state = await loadState(this.host.storage, sessionID, this.host.now(), (decision, reason) =>
+      this.emit(sessionID, null, decision, reason),
+    );
     await removeState(this.host.storage, sessionID);
     this.emit(sessionID, state, "cancelled", "cancel");
   }
 
   private async stop(sessionID: string, state: State, terminal: Terminal, reason: string): Promise<void> {
+    killVerify(sessionID);
     state.active = false;
     state.updatedAt = this.host.now();
     await saveState(this.host.storage, sessionID, state);
     this.emit(sessionID, state, terminal, reason);
   }
 
+  private async stillActive(sessionID: string): Promise<State | null> {
+    const current = await loadState(this.host.storage, sessionID, this.host.now(), () => {});
+    return current?.active ? current : null;
+  }
+
   private async send(sessionID: string, state: State): Promise<boolean> {
     const text = taskPrompt(state.task, state.iteration, state.max, state.promise);
     try {
       await this.host.synthetic(sessionID, text);
-      state.lastSent = text;
-      return true;
     } catch {
       try {
         await this.host.prompt(sessionID, text);
-        state.lastSent = text;
-        return true;
       } catch {
         return false;
       }
     }
+    state.lastSent = text;
+    state.updatedAt = this.host.now();
+    await saveState(this.host.storage, sessionID, state);
+    return true;
   }
 
   async onEvent(event: HostEvent): Promise<void> {
@@ -119,32 +148,54 @@ export class Loop {
     if (!sessionID) return;
 
     if (event.type === "session.usage.updated") {
-      const state = await loadState(this.host.storage, sessionID, this.host.now(), (decision, reason) => this.emit(sessionID, null, decision, reason));
-      const tokens = (event.data as { tokens?: { input?: number; output?: number } }).tokens;
-      if (!state || !tokens) return;
-      state.tokensSoFar = (tokens.input ?? 0) + (tokens.output ?? 0);
+      const state = await loadState(this.host.storage, sessionID, this.host.now(), (decision, reason) =>
+        this.emit(sessionID, null, decision, reason),
+      );
+      if (!state) return;
+      const tokens = (event.data as { tokens?: { input?: unknown; output?: unknown } }).tokens;
+      const input = tokens?.input;
+      const output = tokens?.output;
+      if (typeof input !== "number" || typeof output !== "number") {
+        if (!state.degradeLogged) {
+          state.degradeLogged = true;
+          state.updatedAt = this.host.now();
+          await saveState(this.host.storage, sessionID, state);
+          this.emit(sessionID, state, "degrade", "usage-missing");
+        }
+        return;
+      }
+      const total = input + output;
+      if (state.tokenBase < 0) state.tokenBase = total;
+      state.tokensSoFar = Math.max(0, total - state.tokenBase);
       state.updatedAt = this.host.now();
       await saveState(this.host.storage, sessionID, state);
       return;
     }
 
-    if (!event.type.startsWith("session.execution.")) return;
+    if (!["session.execution.succeeded", "session.execution.interrupted", "session.execution.failed"].includes(event.type)) {
+      return; // started and everything else never drives the loop
+    }
 
-    let state = await loadState(this.host.storage, sessionID, this.host.now(), (decision, reason) => this.emit(sessionID, null, decision, reason));
+    let state = await loadState(this.host.storage, sessionID, this.host.now(), (decision, reason) =>
+      this.emit(sessionID, null, decision, reason),
+    );
     if (!state) {
       if (event.type !== "session.execution.succeeded") return;
       const messages = await this.read(sessionID);
-      const first = messages.find((message) => message.type === "user" && typeof message.text === "string");
-      if (!first?.text) return;
-      if (!/^RALPH\b/.test(first.text.trim())) return;
-      if (!(await this.start(sessionID, first.text, "prefix"))) return;
-      state = await loadState(this.host.storage, sessionID, this.host.now(), () => {});
+      const user = lastUser(messages);
+      if (!user?.text || !/^RALPH\b/.test(user.text.trim())) return;
+      const consumed = await this.host.storage.get<string>(consumedKey(sessionID));
+      if (consumed && consumed === user.id) return;
+      if (!(await this.start(sessionID, user.text, "prefix"))) return;
+      state = await this.stillActive(sessionID);
       if (!state) return;
     }
 
-    const seq = event.durable?.seq;
-    if (isDuplicate(state, seq)) return;
-    if (typeof seq === "number") state.lastSeq = seq;
+    if (!state.active) return;
+
+    if (isDuplicate(state, event.durable?.seq, event.created)) return;
+    if (typeof event.durable?.seq === "number") state.lastSeq = event.durable.seq;
+    if (typeof event.created === "number") state.lastEventAt = event.created;
 
     if (!(await acquireLease(this.host.storage, sessionID, this.options.owner, this.host.now()))) return;
 
@@ -154,31 +205,62 @@ export class Loop {
       return this.stop(sessionID, state, "failed", error?.type ?? "failed");
     }
 
-    const messages = await this.read(sessionID);
-    if (userMessageAfter(state, messages)) return this.stop(sessionID, state, "paused", "user-message");
+    let messages: readonly SessionMessage[];
+    try {
+      messages = await this.read(sessionID);
+    } catch {
+      return this.stop(sessionID, state, "failed", "context");
+    }
+
+    const interrupt = userMessageAfter(state, messages);
+    if (interrupt.adopt) {
+      state.lastUserID = interrupt.adopt;
+      state.updatedAt = this.host.now();
+      await saveState(this.host.storage, sessionID, state);
+    }
+    if (interrupt.paused) return this.stop(sessionID, state, "paused", "user-message");
 
     const assistant = lastAssistant(messages);
-    const text = textOf(assistant);
-    if (assistant) state.lastJudgedId = assistant.id;
+    if (assistant && assistant.id === state.lastJudgedId) return;
+    if (assistant) {
+      state.lastJudgedId = assistant.id;
+      state.updatedAt = this.host.now();
+      await saveState(this.host.storage, sessionID, state);
+    }
 
     const verdict = await judge({
-      text,
+      text: textOf(assistant),
       promise: state.promise,
       ...(state.verify ? { verify: state.verify } : {}),
       cwd: this.host.cwd,
+      sessionID,
       runner: this.options.runner,
     });
+    if (verdict.verify) {
+      const detail = verdict.verify.timedOut
+        ? "timeout"
+        : "exit=" + String(verdict.verify.code);
+      this.emit(sessionID, state, "verify", detail + " output=" + verdict.verify.output.slice(-200));
+    }
     if (verdict.done) return this.stop(sessionID, state, "done", verdict.reason);
 
+    const current = await this.stillActive(sessionID);
+    if (!current) return;
+    Object.assign(state, current);
+
     const cap = capsHit(state, this.host.now());
-    if (cap) return this.stop(sessionID, state, cap, cap);
+    if (cap) return this.stop(sessionID, state, cap.terminal, cap.reason);
 
     state.iteration += 1;
     state.updatedAt = this.host.now();
     await saveState(this.host.storage, sessionID, state);
+    const active = await this.stillActive(sessionID);
+    if (!active) return;
     if (!(await this.send(sessionID, state))) return this.stop(sessionID, state, "failed", "send");
     this.emit(sessionID, state, "send", "iteration");
   }
-}
 
-export { DEFAULT_PROMISE };
+  async sweep(): Promise<void> {
+    await sweep(this.host.storage, this.host.now(), (decision, reason) => this.emit("", null, decision, reason));
+  }
+}

@@ -1,9 +1,9 @@
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import type { SessionMessage } from "../../types/host";
 
 export const VERIFY_TIMEOUT_MS = 120_000;
 export const VERIFY_TIMEOUT_MAX_MS = 600_000;
-const OUTPUT_TAIL = 4096;
+const OUTPUT_TAIL_BYTES = 4096;
 
 export interface VerifyResult {
   code: number | null;
@@ -11,7 +11,33 @@ export interface VerifyResult {
   output: string;
 }
 
-export type Runner = (command: string, options: { cwd: string; timeoutMs: number }) => Promise<VerifyResult>;
+export interface RunOptions {
+  cwd: string;
+  timeoutMs: number;
+  sessionID: string;
+}
+
+export type Runner = (command: string, options: RunOptions) => Promise<VerifyResult>;
+
+const children = new Map<string, ChildProcess>();
+
+export function killVerify(sessionID: string): void {
+  const child = children.get(sessionID);
+  if (!child) return;
+  children.delete(sessionID);
+  try {
+    if (child.pid) process.kill(-child.pid, "SIGKILL");
+    else child.kill("SIGKILL");
+  } catch {
+    try {
+      child.kill("SIGKILL");
+    } catch {}
+  }
+}
+
+export function killAllVerify(): void {
+  for (const sessionID of [...children.keys()]) killVerify(sessionID);
+}
 
 export function textOf(message: SessionMessage | undefined): string {
   if (!message) return "";
@@ -29,36 +55,53 @@ export function promiseHit(text: string, promise: string): boolean {
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
-  const tail = lines.slice(-3);
-  return tail.includes(promise);
+  return lines.slice(-3).includes(promise);
 }
 
 export function lastAssistant(messages: readonly SessionMessage[]): SessionMessage | undefined {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index];
-    if (message?.type === "assistant") return message;
+    if (messages[index]?.type === "assistant") return messages[index];
   }
   return undefined;
 }
 
 export const runProcess: Runner = (command, options) =>
   new Promise((resolve) => {
-    const child = spawn("sh", ["-c", command], { cwd: options.cwd, stdio: ["ignore", "pipe", "pipe"] });
-    let output = "";
+    const child = spawn("sh", ["-c", command], {
+      cwd: options.cwd,
+      detached: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    children.set(options.sessionID, child);
+    let chunks: Buffer[] = [];
+    let bytes = 0;
     let settled = false;
     const append = (chunk: Buffer) => {
-      output = (output + chunk.toString()).slice(-OUTPUT_TAIL);
+      chunks.push(chunk);
+      bytes += chunk.length;
+      while (bytes > OUTPUT_TAIL_BYTES && chunks.length > 0) {
+        const first = chunks[0]!;
+        if (bytes - first.length >= OUTPUT_TAIL_BYTES) {
+          chunks.shift();
+          bytes -= first.length;
+        } else {
+          const keep = first.subarray(first.length - (bytes - OUTPUT_TAIL_BYTES));
+          chunks[0] = keep;
+          bytes = OUTPUT_TAIL_BYTES;
+        }
+      }
     };
     const finish = (code: number | null, timedOut: boolean) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve({ code, timedOut, output });
+      if (children.get(options.sessionID) === child) children.delete(options.sessionID);
+      resolve({ code, timedOut, output: Buffer.concat(chunks).toString("utf8") });
     };
     child.stdout?.on("data", append);
     child.stderr?.on("data", append);
     const timer = setTimeout(() => {
-      child.kill("SIGKILL");
+      killVerify(options.sessionID);
       finish(null, true);
     }, Math.min(options.timeoutMs, VERIFY_TIMEOUT_MAX_MS));
     child.on("close", (code) => finish(code, false));
@@ -70,19 +113,25 @@ export interface JudgeInput {
   promise: string;
   verify?: string;
   cwd: string;
+  sessionID: string;
   runner: Runner;
 }
 
 export interface JudgeResult {
   done: boolean;
   reason: string;
+  verify?: VerifyResult;
 }
 
 export async function judge(input: JudgeInput): Promise<JudgeResult> {
   if (!promiseHit(input.text, input.promise)) return { done: false, reason: "promise-absent" };
   if (!input.verify) return { done: true, reason: "promise" };
-  const result = await input.runner(input.verify, { cwd: input.cwd, timeoutMs: VERIFY_TIMEOUT_MS });
-  if (result.timedOut) return { done: false, reason: "verify-timeout" };
-  if (result.code === 0) return { done: true, reason: "verify" };
-  return { done: false, reason: "verify-exit-" + String(result.code) };
+  const result = await input.runner(input.verify, {
+    cwd: input.cwd,
+    timeoutMs: VERIFY_TIMEOUT_MS,
+    sessionID: input.sessionID,
+  });
+  if (result.timedOut) return { done: false, reason: "verify-timeout", verify: result };
+  if (result.code === 0) return { done: true, reason: "verify", verify: result };
+  return { done: false, reason: "verify-exit-" + String(result.code), verify: result };
 }

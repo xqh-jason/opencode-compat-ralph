@@ -27,3 +27,9 @@ seen×1
 ### Evidence
 `docs/probes/p1-events.md` and `docs/subsystems/ralph-loop.md`
 seen×1
+## Read every state field you write
+### Why
+A field that is assigned but never read is a missing guard that looks implemented; `active`, `lastJudgedId` and `lastSent` were written while the loop still sent after terminal states and after a replayed message.
+### Evidence
+`src/lib/engine.ts` and `test/loop.test.ts`
+seen×1

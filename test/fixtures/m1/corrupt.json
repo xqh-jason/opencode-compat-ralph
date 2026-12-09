@@ -28,7 +28,9 @@
   ],
   "expect": {
     "decision": "done",
+    "reason": "promise",
     "sends": 0,
-    "discard": true
+    "discard": true,
+    "lines": 3
   }
 }

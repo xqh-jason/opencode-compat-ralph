@@ -1,6 +1,7 @@
 export const STATE_VERSION = 1;
 export const STATE_TTL_MS = 24 * 60 * 60 * 1000;
-export const LEASE_TTL_MS = 30 * 1000;
+/** Longer than the verify hard cap, so a verify cannot outlive the lease. */
+export const LEASE_TTL_MS = 11 * 60 * 1000;
 export const DEFAULT_WALL_MS = 30 * 60 * 1000;
 export const DEFAULT_PROMISE = "RALPH_DONE";
 
@@ -13,16 +14,19 @@ export interface State {
   max: number;
   promise: string;
   verify?: string;
-  tokens: number; // 0 disables the cap
+  tokens: number;
   wallMs: number;
   task: string;
   startedAt: number;
   updatedAt: number;
   tokensSoFar: number;
+  tokenBase: number; // -1 until the first usage snapshot
   lastSeq: number;
+  lastEventAt: number;
   lastJudgedId: string;
   lastUserID: string;
   lastSent: string;
+  degradeLogged: boolean;
 }
 
 export interface Lease {
@@ -34,10 +38,12 @@ export interface Store {
   get<T = unknown>(key: string): Promise<T | undefined>;
   set(key: string, value: unknown): Promise<void>;
   remove(key: string): Promise<void>;
+  scan(input: { prefix: string }): Promise<{ entries: readonly { key: string; value: unknown }[] }>;
 }
 
 export const stateKey = (sessionID: string) => `ralph:${sessionID}`;
 export const leaseKey = (sessionID: string) => `ralph:lease:${sessionID}`;
+export const consumedKey = (sessionID: string) => `ralph:consumed:${sessionID}`;
 
 export interface Notice {
   (decision: string, reason: string): void;
@@ -52,7 +58,7 @@ export async function loadState(store: Store, sessionID: string, now: number, no
     return null;
   }
   const state = raw as State;
-  if (!state.active && now - state.updatedAt > STATE_TTL_MS) {
+  if (now - state.updatedAt > STATE_TTL_MS) {
     await store.remove(stateKey(sessionID));
     notice("discard", "ttl");
     return null;
@@ -80,4 +86,21 @@ export async function acquireLease(
   if (current && current.owner !== owner && current.until > now) return false;
   await store.set(leaseKey(sessionID), { owner, until: now + ttlMs });
   return true;
+}
+
+export async function sweep(store: Store, now: number, notice: Notice): Promise<void> {
+  const { entries } = await store.scan({ prefix: "ralph:" });
+  for (const entry of entries) {
+    if (!entry.key.startsWith("ralph:") || entry.key.startsWith("ralph:lease:") || entry.key.startsWith("ralph:consumed:")) continue;
+    const value = entry.value as State | undefined;
+    if (!value || value.version !== STATE_VERSION) {
+      await store.remove(entry.key);
+      notice("discard", "sweep");
+      continue;
+    }
+    if (now - value.updatedAt > STATE_TTL_MS) {
+      await store.remove(entry.key);
+      notice("discard", "sweep-ttl");
+    }
+  }
 }
