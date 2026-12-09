@@ -14,7 +14,8 @@ export interface HostEvent<Data = Record<string, unknown>> {
   /** Epoch milliseconds. */
   readonly created: number;
   readonly type: string;
-  readonly durable: {
+  /** Absent on usage.updated, text.delta, reasoning.delta and tool.progress (P1). */
+  readonly durable?: {
     readonly aggregateID: string;
     readonly seq: number;
     readonly version: number;
@@ -31,7 +32,8 @@ export type ContentPart =
 export interface SessionMessage {
   readonly id: string;
   readonly time: unknown;
-  readonly type: "user" | "assistant";
+  /** The list can also contain an `idle` entry (P6); filter by type. */
+  readonly type: "user" | "assistant" | "idle";
   readonly text?: string;
   readonly content?: readonly ContentPart[];
 }
@@ -78,12 +80,12 @@ export interface SessionApi {
   synthetic(input: {
     readonly sessionID: string;
     readonly text: string;
-    readonly delivery?: "queue";
+    readonly delivery?: string;
   }): Awaitable<unknown>;
   prompt(input: {
     readonly sessionID: string;
     readonly text: string;
-    readonly delivery?: "queue";
+    readonly delivery?: string;
   }): Awaitable<unknown>;
   /** Observed: returns { interrupted: true } and emits session.execution.interrupted. */
   interrupt(input: { readonly sessionID: string }): Awaitable<{ readonly interrupted: boolean }>;
@@ -121,8 +123,16 @@ export interface CommandApi {
   transform(editor: (editor: CommandEditor) => unknown): Awaitable<unknown>;
 }
 
+/** Measured in P6: the version gate reads `app.version`. */
+export interface AppApi {
+  readonly name: string;
+  readonly version: string;
+  readonly channel: string;
+}
+
 /** Only the members the loop is allowed to touch. */
 export interface PluginContext {
+  readonly app: AppApi;
   readonly event: EventApi;
   readonly session: SessionApi;
   readonly storage: StorageApi;
