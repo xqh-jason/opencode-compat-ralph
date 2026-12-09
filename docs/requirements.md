@@ -99,6 +99,7 @@ Violating any invariant is a release blocker, not a bug to schedule.
 | R7 | State is versioned, discarded with one log line when corrupt, and ignored after a 24-hour inactivity TTL enforced on read. Storage has no atomicity guarantee beyond a single `set`, and deletion of the session does not delete its keys. Old versions are not migrated before v1. | Corruption fixture, TTL fixture, two consecutive starts |
 | R8 | Observability: every step emits one structured line with fields `session`, `iteration`, `max`, `decision`, `reason`, `tokens`, `elapsedMs`. The exact schema is golden-tested. | Golden log fixture |
 | R9 | Cancellation and cleanup: `/ralph-cancel` removes the state key and logs one `cancelled` line (no persisted terminal state); the plugin's returned cleanup unsubscribes and kills a running `verify` child; stale keys are swept by TTL because session deletion does not remove them. | Cancel fixture; cleanup fixture; storage scan after session delete |
+| R11 | Startup compares the host version with the 2.4.x family; on mismatch it logs one line and refuses to start rather than running untested. | Test with a stubbed version string |
 | R10 | Packaging: the plugin is installed by copying its directory into `<project>/.opencode/plugins/` (or the global plugins directory). Entry files export a default `{ id, setup }`; shared modules live outside the plugins directory because every file there is loaded as a plugin. | P2 transcript plus an install test in a clean directory |
 
 ## 5. `verify` contract
@@ -152,7 +153,7 @@ All five probes ran against OpenCode 2.4.5 on 2026-12-09. They are reproducible 
 |---|---|
 | M1 | Probes done (P1–P5) and each invariant I1–I7 has a test that failed before the fix; `bun test`, `tsc --noEmit` and `./scripts/check-docs.sh --dir .` all exit 0 |
 | M2 | A labelled evaluation set of at least 30 cases with expected verdicts and a runner; 100% correct, and every miss becomes a `LESSONS.md` entry before the next run |
-| M3 | Clean-room install (E5) on a machine that never had the repo; every README claim backed by a test or an E-artifact |
+| M3 | Clean-room install (E5) on a machine that never had the repo; every README claim backed by a test or an E-artifact; the navigation repository lists this project with the same positioning statement |
 
 Acceptance rows `E8` and `E9` are defined in section 7; `M1-xx`, `M2-01` and `M3-01` are sub-items of the milestones above.
 
@@ -166,4 +167,4 @@ Acceptance rows `E8` and `E9` are defined in section 7; `M1-xx`, `M2-01` and `M3
 
 ## Appendix A: Naming and family
 
-Unchanged from v0.2 and kept in git history: `opencode-compat-<target>` family, `opencode-compat-ralph` for this project, no npm scope, project-scoped install by default, MIT. Collision checks were measured on 2026-12-09 and recorded in the v0.2 revision.
+Navigation repository: `xqh-jason/opencode-compat` (private until M3). Naming is otherwise unchanged from v0.2 and kept in git history: `opencode-compat-<target>` family, `opencode-compat-ralph` for this project, no npm scope, project-scoped install by default, MIT. Collision checks were measured on 2026-12-09 and recorded in the v0.2 revision.

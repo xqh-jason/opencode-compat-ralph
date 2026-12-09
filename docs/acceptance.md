@@ -16,7 +16,9 @@ One row per requirement. "Evidence" points at a path inside this repo or a runna
 | M1-02 | `session.execution.failed` ends the run as failed and never sends another iteration | `test/loop.test.ts` (planned) | Open |
 | M1-03 | A duplicate `durable.seq` never produces a second send | `test/loop.test.ts` (planned) | Open |
 | M2-01 | Labelled evaluation set of at least 30 cases, 100% correct verdicts | `test/eval/` (planned) | Open |
+| M2-02 | The evaluation set runs on two providers and both reach 100% | `test/eval/` (planned) | Open |
 | M3-01 | Clean-room install plus one scripted session in a fresh directory | `scripts/clean-room.sh` (planned) | Open |
+| M3-02 | Navigation repository lists this project with the same positioning statement | `docs/requirements.md` section 9 (planned); target repository is recorded in Appendix A | Open |
 
 ## Conventions
 
