@@ -96,7 +96,7 @@ export class Loop {
     const user = lastUser(messages);
     const state = this.seed(parsed, user?.id ?? "");
     await saveState(this.host.storage, sessionID, state);
-    if (origin === "prefix" && user) await this.host.storage.set(consumedKey(sessionID), user.id);
+    if (origin === "prefix" && user) await this.host.storage.set(consumedKey(sessionID), { id: user.id, at: this.host.now() });
     this.emit(sessionID, state, "start", `max=${state.max}`);
     return true;
   }
@@ -193,8 +193,9 @@ export class Loop {
       }
       const user = lastUser(messages);
       if (!user?.text || !/^RALPH\b/.test(user.text.trim())) return;
-      const consumed = await this.host.storage.get<string>(consumedKey(sessionID));
-      if (consumed && consumed === user.id) return;
+      const consumed = await this.host.storage.get<string | { id: string; at: number }>(consumedKey(sessionID));
+      const consumedId = typeof consumed === "string" ? consumed : consumed?.id;
+      if (consumedId && consumedId === user.id) return;
       if (!(await this.start(sessionID, user.text, "prefix"))) return;
       state = await this.stillActive(sessionID);
       if (!state) return;

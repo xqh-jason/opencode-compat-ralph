@@ -91,7 +91,17 @@ export async function acquireLease(
 export async function sweep(store: Store, now: number, notice: Notice): Promise<void> {
   const { entries } = await store.scan({ prefix: "ralph:" });
   for (const entry of entries) {
-    if (!entry.key.startsWith("ralph:") || entry.key.startsWith("ralph:lease:") || entry.key.startsWith("ralph:consumed:")) continue;
+    if (entry.key.startsWith("ralph:lease:")) {
+      const lease = entry.value as Lease | undefined;
+      if (!lease || lease.until < now) await store.remove(entry.key);
+      continue;
+    }
+    if (entry.key.startsWith("ralph:consumed:")) {
+      const marker = entry.value as { at?: number } | string | undefined;
+      const at = typeof marker === "object" && marker ? marker.at : undefined;
+      if (typeof at !== "number" || now - at > STATE_TTL_MS) await store.remove(entry.key);
+      continue;
+    }
     const value = entry.value as State | undefined;
     if (!value || value.version !== STATE_VERSION) {
       await store.remove(entry.key);

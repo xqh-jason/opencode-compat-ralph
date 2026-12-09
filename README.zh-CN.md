@@ -37,8 +37,8 @@ RALPH max=5 <task>
 
 ## 安装（预发布）
 
-- 本地安装是把插件目录拷进 `<project>/.opencode/plugins/`；该目录下每个 `*.ts` 文件都会被当作插件加载。
-- 共享模块必须放在该目录之外，否则加载器会把它当插件并报加载错误。
+- 本地安装是把插件目录拷进 `<project>/.opencode/plugins/`；该目录下每个顶层 `*.ts` 文件都会被当作插件加载。
+- 共享模块可以放在子目录（如 `plugins/lib/`）或目录之外；加载器不递归。
 - 配置里 `plugin` 指向 `.ts` 文件会被拒绝：`configured plugin path must be a directory`。
 - 默认是项目级；全局副本能加载，但暂不推荐。
 - 包安装只在作者机器上的 clean-room dry-run 验过（`scripts/clean-room.sh`），未从 npm、也未在干净主机验证。

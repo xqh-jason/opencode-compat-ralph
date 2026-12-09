@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["types", "test", "src"]
+  "include": ["types", "test", "src", "scripts"]
 }

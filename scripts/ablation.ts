@@ -50,7 +50,7 @@ async function remove(dir: string, paths: string[]) {
 async function prepare() {
   mkdirSync(join(OUT, "arms"), { recursive: true });
   mkdirSync(join(OUT, "runs"), { recursive: true });
-  const prepareList = ONLY_ARM ? [onlyArg] : ARMS;
+  const prepareList: readonly string[] = ONLY_ARM ? [onlyArg as string] : ARMS;
   for (const arm of prepareList) {
     const dir = armDir(arm);
     if (existsSync(dir)) await $`rm -rf ${dir}`.quiet();
@@ -75,7 +75,7 @@ async function prepare() {
 }
 
 async function run() {
-  const runList = ONLY_ARM ? [onlyArg] : ARMS;
+  const runList: readonly string[] = ONLY_ARM ? [onlyArg as string] : ARMS;
   const workers = runList.map(async (arm) => {
     const dir = armDir(arm);
     for (const task of Object.keys(TASKS)) {

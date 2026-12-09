@@ -37,8 +37,8 @@ RALPH max=5 <task>
 
 ## Install (pre-release)
 
-- Local install copies the plugin directory into `<project>/.opencode/plugins/`; every `*.ts` file in that directory is loaded as a plugin.
-- Shared modules stay outside that directory, or the loader treats them as plugins and logs a load error.
+- Local install copies the plugin directory into `<project>/.opencode/plugins/`; every top-level `*.ts` file there is loaded as a plugin.
+- Shared modules can live in a subdirectory such as `plugins/lib/`, or outside the directory; the loader does not recurse.
 - A config `plugin` entry that points at a `.ts` file is rejected: `configured plugin path must be a directory`.
 - Project scope is the default; the global copy loads but is not the recommended path yet.
 - Package install is verified only in a clean-room dry-run on the author's machine (`scripts/clean-room.sh`), not from npm or on a clean host.

@@ -19,24 +19,26 @@ export interface RunOptions {
 
 export type Runner = (command: string, options: RunOptions) => Promise<VerifyResult>;
 
-const children = new Map<string, ChildProcess>();
+const children = new Map<string, Set<ChildProcess>>();
 
 export function killVerify(sessionID: string): void {
-  const child = children.get(sessionID);
-  if (!child) return;
+  const group = children.get(sessionID);
+  if (!group) return;
   children.delete(sessionID);
-  try {
-    if (child.pid) process.kill(-child.pid, "SIGKILL");
-    else child.kill("SIGKILL");
-  } catch {
+  for (const child of group) {
     try {
-      child.kill("SIGKILL");
-    } catch {}
+      if (child.pid) process.kill(-child.pid, "SIGKILL");
+      else child.kill("SIGKILL");
+    } catch {
+      try {
+        child.kill("SIGKILL");
+      } catch {}
+    }
   }
 }
 
 export function isVerifying(sessionID: string): boolean {
-  return children.has(sessionID);
+  return (children.get(sessionID)?.size ?? 0) > 0;
 }
 
 export function killAllVerify(): void {
@@ -76,7 +78,9 @@ export const runProcess: Runner = (command, options) =>
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
-    children.set(options.sessionID, child);
+    const group = children.get(options.sessionID) ?? new Set<ChildProcess>();
+    group.add(child);
+    children.set(options.sessionID, group);
     let chunks: Buffer[] = [];
     let bytes = 0;
     let settled = false;
@@ -99,7 +103,9 @@ export const runProcess: Runner = (command, options) =>
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      if (children.get(options.sessionID) === child) children.delete(options.sessionID);
+      const current = children.get(options.sessionID);
+      current?.delete(child);
+      if (current && current.size === 0) children.delete(options.sessionID);
       resolve({ code, timedOut, output: Buffer.concat(chunks).toString("utf8") });
     };
     child.stdout?.on("data", append);
