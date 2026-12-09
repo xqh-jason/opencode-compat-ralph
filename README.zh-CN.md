@@ -35,6 +35,14 @@ RALPH max=5 <task>
 - `/ralph-cancel` 清理状态。
 - 每步一行日志，跑完可以只看日志复原轨迹。
 
+## 安装（预发布）
+
+- 本地安装是把插件目录拷进 `<project>/.opencode/plugins/`；该目录下每个 `*.ts` 文件都会被当作插件加载。
+- 共享模块必须放在该目录之外，否则加载器会把它当插件并报加载错误。
+- 配置里 `plugin` 指向 `.ts` 文件会被拒绝：`configured plugin path must be a directory`。
+- 默认是项目级；全局副本只保留显式 `RALPH` 前缀开关。
+- npm 包安装到 M3 才验证。
+
 ## 工作原理
 
 ```mermaid

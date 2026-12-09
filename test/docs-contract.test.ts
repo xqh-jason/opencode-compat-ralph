@@ -58,4 +58,11 @@ describe("repository contract", () => {
     expect(zh).toContain("作兜底");
     expect(zh).toContain("session.execution.interrupted");
   });
+  test("README carries the measured install scope", () => {
+    for (const text of [read("README.md"), read("README.zh-CN.md")]) {
+      expect(text).toContain(".opencode/plugins");
+      expect(text).toContain("M3");
+    }
+    expect(read("README.md")).toContain("configured plugin path must be a directory");
+  });
 });

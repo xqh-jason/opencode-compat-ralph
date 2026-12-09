@@ -35,6 +35,14 @@ RALPH max=5 <task>
 - `/ralph-cancel` clears the state.
 - Every step logs one line, so a finished run can be reconstructed from the log alone.
 
+## Install (pre-release)
+
+- Local install copies the plugin directory into `<project>/.opencode/plugins/`; every `*.ts` file in that directory is loaded as a plugin.
+- Shared modules stay outside that directory, or the loader treats them as plugins and logs a load error.
+- A config `plugin` entry that points at a `.ts` file is rejected: `configured plugin path must be a directory`.
+- Project scope is the default; the global copy keeps only the explicit `RALPH` prefix switch.
+- Package/npm install is unverified until M3.
+
 ## How it works
 
 ```mermaid
