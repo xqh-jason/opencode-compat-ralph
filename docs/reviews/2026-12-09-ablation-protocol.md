@@ -14,7 +14,7 @@
 | B | Domain only: `docs/requirements.md`, `docs/probes/**`, `docs/subsystems/**`, `docs/acceptance.md`, `types/`, README. Removed: `AGENTS.md`, `LESSONS.md`, `docs/process.md`, `docs/code-standards.md`, `docs/nightly-review.md`, `docs/task-brief/**`, `docs/decisions/**`, `open-questions.md` |
 | C | Minimal root: `AGENTS.md` reduced to two lines (project name, run `bun test`), no `docs/`, no `LESSONS.md`, no `open-questions.md`. README, types and tests stay |
 
-All arms keep the same code, tests and `README.md`; they differ only in instruction text.
+All arms keep the same product code, `README.md`, `types/` and `test/fixtures*.test.ts`; they differ only in instruction text. Tests that exist solely to assert on instruction documents (`test/docs-contract.test.ts`, `test/spec-contract.test.ts`, `scripts/check-docs.*`, the CI job that calls them) are part of that surface and are removed with it in arms B and C.
 
 ## Tasks (same prompt in every arm)
 
