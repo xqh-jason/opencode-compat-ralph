@@ -118,4 +118,26 @@ describe("specification contract", () => {
     scan("src");
     expect(offenders).toEqual([]);
   });
+  test("AGENTS.md pointer targets exist", () => {
+    const missing: string[] = [];
+    for (const match of read("AGENTS.md").matchAll(/\]\((\.{1,2}\/[^)]+)\)/g)) {
+      const target = match[1] ?? "";
+      if (!exists(target)) missing.push(target);
+    }
+    expect(missing).toEqual([]);
+  });
+
+  test("open questions use only the allowed status values", () => {
+    const rows = read("open-questions.md")
+      .split("\n")
+      .filter((line) => line.startsWith("|") && !line.includes("Question |"));
+    const bad: string[] = [];
+    for (const row of rows) {
+      const cells = row.split("|").map((cell) => cell.trim());
+      if (/^:?-+:?$/.test(cells[1] ?? "")) continue;
+      const status = cells[4] ?? "";
+      if (!["Open", "Decided"].includes(status)) bad.push(`${cells[1] ?? ""}: ${status}`);
+    }
+    expect(bad).toEqual([]);
+  });
 });
