@@ -2,8 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Loop } from "../src/lib/engine.ts";
-import { isVerifying, runProcess } from "../src/lib/judge.ts";
+import { isVerifying, killVerify, runProcess } from "../src/lib/judge.ts";
 import type { LogLine } from "../src/lib/log.ts";
+import { leaseKey, stateKey } from "../src/lib/state.ts";
 import type { HostEvent, SessionMessage } from "../types/host";
 import { FakeHost } from "./fake-host.ts";
 
@@ -163,7 +164,11 @@ describe("loop guards", () => {
     ]);
     await loop.onEvent(event("session.execution.succeeded", 3));
     expect(host.sends.length).toBe(1);
+    await host.storage.set(leaseKey(session), { owner: "other", until: host.now() + 60_000 });
     await loop.cancel(session);
+    expect(host.storageMap.has(stateKey(session))).toBe(false);
+    expect(host.storageMap.has(leaseKey(session))).toBe(false);
+    expect(logs.filter((line) => line.decision === "cancelled").length).toBe(1);
     const afterCancel = logs.length;
     await loop.onEvent(event("session.execution.succeeded", 4));
     expect(logs.length).toBe(afterCancel);
@@ -176,6 +181,82 @@ describe("loop guards", () => {
     expect(logs.at(-1)?.decision).toBe("reject");
     expect(host.sends.length).toBe(1);
     expect(host.sends[0]).toContain("Usage:");
+  });
+
+  test("a pending resume yields to a new human message", async () => {
+    const { host, loop, logs } = make([
+      { id: "u0", type: "user", text: "/ralph max=3 Fix" },
+      assistant("a1", "still working"),
+    ]);
+    await loop.start(session, "max=3\nFix", "command");
+    const state = host.storageMap.get(`ralph:${session}`) as Record<string, unknown>;
+    state.pending = 2;
+    state.iteration = 1;
+    state.lastJudgedId = "a1";
+    host.messages = [
+      { id: "u0", type: "user", text: "/ralph max=3 Fix" },
+      assistant("a1", "still working"),
+      { id: "u2", type: "user", text: "stop, I need to say something" },
+    ];
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(logs.at(-1)?.decision).toBe("paused");
+    expect(logs.at(-1)?.reason).toBe("user-message");
+    expect(host.sends.length).toBe(0);
+  });
+
+  test("a pending resume still sends when no human message arrived", async () => {
+    const { host, loop, logs } = make([
+      { id: "u0", type: "user", text: "/ralph max=3 Fix" },
+      assistant("a1", "still working"),
+    ]);
+    await loop.start(session, "max=3\nFix", "command");
+    const state = host.storageMap.get(`ralph:${session}`) as Record<string, unknown>;
+    state.pending = 2;
+    state.iteration = 1;
+    state.lastJudgedId = "a1";
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(logs.at(-1)?.decision).toBe("send");
+    expect(logs.at(-1)?.reason).toBe("resume");
+    expect(host.sends.length).toBe(1);
+  });
+  test("a rejected command entry leaves a running verify and the lease intact", async () => {
+    const host = new FakeHost();
+    host.messages = [
+      { id: "u0", type: "user", text: "/ralph max=3 Fix" },
+      assistant("a1", "still working"),
+    ];
+    const loop = new Loop(host, { owner: "test", log: () => {}, runner: runProcess });
+    await loop.start(session, "max=3\nFix", "command");
+    await host.storage.set(leaseKey(session), { owner: "other", until: host.now() + 60_000 });
+    const running = runProcess("sleep 5", { cwd: process.cwd(), timeoutMs: 60_000, sessionID: session });
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(isVerifying(session)).toBe(true);
+      await loop.start(session, "max=0 broken", "command");
+      expect(isVerifying(session)).toBe(true);
+      expect(await host.storage.get(leaseKey(session))).toMatchObject({ owner: "other" });
+    } finally {
+      killVerify(session);
+      await running;
+    }
+  });
+
+  test("a rejected prefix entry is consumed so its usage reply cannot retrigger it", async () => {
+    const host = new FakeHost();
+    host.messages = [
+      { id: "u1", type: "user", text: "RALPH oops" },
+      assistant("a1", "ok"),
+    ];
+    const logs: LogLine[] = [];
+    const loop = new Loop(host, {
+      owner: "test",
+      log: (line) => logs.push(line),
+      runner: async () => ({ code: 0, timedOut: false, output: "" }),
+    });
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    await loop.onEvent(event("session.execution.succeeded", 4));
+    expect(host.sends.length).toBe(1);
+    expect(logs.filter((line) => line.decision === "reject").length).toBe(1);
   });
 
   test("a reset seq with a newer timestamp is not treated as a duplicate", async () => {

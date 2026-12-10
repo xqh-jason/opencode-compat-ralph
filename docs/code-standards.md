@@ -14,7 +14,7 @@ These tables cover what a change contains, how it is tested, and when it is acce
 
 | Criterion | Incident evidence |
 |---|---|
-| A new completion rule ships with a fixture that fails before the rule and passes after it. | |
+| Every Locked acceptance row fails when the behaviour it claims is removed; prove it with a mutation or a focused assertion. | [LESSONS.md](../LESSONS.md) entry "Make every assertion able to fail" |
 | The session is never sent a second time for the same turn; the proof is a duplicate `durable.seq` fixture. | |
 | Interruption is proven twice: the event path and the new-user-message path. | |
 

@@ -91,8 +91,6 @@ export class Loop {
   }
 
   async start(sessionID: string, input: string, origin: "command" | "prefix"): Promise<boolean> {
-    killVerify(sessionID);
-    await this.host.storage.remove(leaseKey(sessionID));
     const parsed = parseEntry(input, origin);
     if ("error" in parsed) {
       this.emit(sessionID, null, "reject", (parsed as ParseError).error);
@@ -105,6 +103,8 @@ export class Loop {
       }
       return false;
     }
+    killVerify(sessionID);
+    await this.host.storage.remove(leaseKey(sessionID));
     let messages: readonly SessionMessage[] = [];
     try {
       messages = await this.read(sessionID);
@@ -112,9 +112,6 @@ export class Loop {
     const user = lastUser(messages);
     const state = this.seed(parsed, user?.id ?? "");
     await saveState(this.host.storage, sessionID, state);
-    if (origin === "prefix" && user) {
-      await this.host.storage.set(consumedKey(sessionID), { id: user.id, at: this.host.now() });
-    }
     this.emit(sessionID, state, "start", `max=${state.max}`);
     return true;
   }
@@ -181,6 +178,8 @@ export class Loop {
     const consumed = await this.host.storage.get<string | { id: string; at: number }>(consumedKey(sessionID));
     const consumedId = typeof consumed === "string" ? consumed : consumed?.id;
     if (consumedId && consumedId === user.id) return null;
+    // Consume before starting: a parse error must not re-enter on its own usage reply.
+    await this.host.storage.set(consumedKey(sessionID), { id: user.id, at: this.host.now() });
     if (!(await this.start(sessionID, user.text, "prefix"))) return null;
     return this.stillActive(sessionID);
   }
@@ -239,15 +238,6 @@ export class Loop {
       return this.stop(sessionID, state, "failed", error?.type ?? "failed");
     }
 
-    // A crash between "mark pending" and "send" resumes with exactly one send.
-    if (state.pending != null) {
-      state.iteration = state.pending;
-      const result = await this.send(sessionID, state);
-      if (result === "failed") return this.stop(sessionID, state, "failed", "send");
-      this.emit(sessionID, state, "send", "resume");
-      return;
-    }
-
     let messages: readonly SessionMessage[];
     try {
       messages = await this.read(sessionID);
@@ -263,6 +253,16 @@ export class Loop {
       await saveState(this.host.storage, sessionID, state);
     }
     if (interrupt.paused) return this.stop(sessionID, state, "paused", "user-message");
+
+    // A crash between "mark pending" and "send" resumes with exactly one send,
+    // but never over a new human message.
+    if (state.pending != null) {
+      state.iteration = state.pending;
+      const result = await this.send(sessionID, state);
+      if (result === "failed") return this.stop(sessionID, state, "failed", "send");
+      this.emit(sessionID, state, "send", "resume");
+      return;
+    }
 
     const assistant = lastAssistant(messages);
     if (assistant && assistant.id === state.lastJudgedId) return;

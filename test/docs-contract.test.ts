@@ -33,6 +33,11 @@ describe("repository contract", () => {
     }
   });
 
+  test("the npm tarball ships the notices its README names", () => {
+    const pkg = JSON.parse(read("package.json")) as { files: string[] };
+    expect(pkg.files).toContain("NOTICE");
+    expect(pkg.files).toContain("LICENSE-APACHE");
+  });
   test("the host contract is vendored, not imported from the published package", () => {
     const pkg = JSON.parse(read("package.json"));
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };

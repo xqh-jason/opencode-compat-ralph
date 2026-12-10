@@ -24,6 +24,10 @@ See invariants I1-I7 and requirements R4/R6. This page does not restate the mach
 - `execution.failed` ends the run; `execution.interrupted` pauses.
 - The verify child is the only process this subsystem may spawn; it is killed on timeout, pause, cancel and plugin cleanup.
 - Storage is project-scoped and outlives the session; keys are swept by TTL because session deletion does not remove them.
+- A rejected entry is consumed before its usage reply; a malformed entry leaves an in-flight verify and the lease untouched ([ADR-0011](../decisions/ADR-0011-rejected-prefix-consumption.md)).
+- A pending resume yields to a new human message ([ADR-0012](../decisions/ADR-0012-pending-resume-yields.md)).
+- The prompt fallback is matched by normalized text and the full loop hint, never by a bare tag prefix.
+- State reads validate every field written by v1, not just the version.
 
 ## Verification
 

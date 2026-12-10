@@ -38,5 +38,19 @@ seen×1
 ### Why
 A check whose expected failure cannot be produced is a decoration: fixtures with literal backslashes and a clean-room pass keyed on a phrase the model was told to print both stayed green while proving nothing.
 ### Evidence
-`test/fixtures/m1/` and `scripts/clean-room.sh`; see the 2026-12-10 nightly audit in `docs/reviews/`
-seen×2
+`test/fixtures/m1/`, `scripts/clean-room.sh`, `test/loop.test.ts` and `test/host.test.ts`; see the 2026-12-10 nightly audit in `docs/reviews/`
+seen×4
+
+## Consume a rejected entry before sending its usage reply
+### Why
+A synthetic usage reply never enters the context user list, so an unconsumed invalid `RALPH` message re-enters on every reply and cancel has no state to remove.
+### Evidence
+`src/lib/engine.ts` and `test/loop.test.ts`
+seen×1
+
+## Parse an entry before killing a verify or removing a lease
+### Why
+A malformed re-entry otherwise aborts an in-flight verify and unseats the lease while the old run stays active.
+### Evidence
+`src/lib/engine.ts` and `test/loop.test.ts`
+seen×1

@@ -1,4 +1,5 @@
 import type { SessionMessage } from "../../types/host";
+import { loopHint } from "./entry.ts";
 import type { State, Terminal } from "./state.ts";
 
 export interface Cap {
@@ -38,9 +39,10 @@ export function userMessageAfter(state: State, messages: readonly SessionMessage
   const user = lastUser(messages);
   if (!user) return { paused: false };
   if (typeof user.text === "string") {
-    if (user.text === state.lastSent) return { paused: false, adopt: user.id };
-    // The prompt fallback delivers the loop's own hint; only the loop emits this tag.
-    if (user.text.startsWith(`[ralph ${state.iteration}/${state.max}]`)) return { paused: false, adopt: user.id };
+    const text = user.text.trim();
+    // The fallback may be normalized by the host; this hint is unique to the loop.
+    if (text === state.lastSent.trim()) return { paused: false, adopt: user.id };
+    if (text.includes(loopHint(state.iteration, state.max, state.promise))) return { paused: false, adopt: user.id };
   }
   if (state.lastUserID === "" && state.awaitingFirstUser) return { paused: false, adopt: user.id };
   if (state.lastUserID === "") return { paused: true };

@@ -27,7 +27,9 @@
     "types",
     "README.md",
     "README.zh-CN.md",
-    "LICENSE"
+    "LICENSE",
+    "LICENSE-APACHE",
+    "NOTICE"
   ],
   "engines": {
     "bun": ">=1.4.0"

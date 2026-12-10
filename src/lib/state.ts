@@ -68,7 +68,20 @@ export async function loadState(store: Store, sessionID: string, now: number, no
     && Number.isFinite(state.wallMs) && state.wallMs > 0
     && Number.isFinite(state.tokens) && state.tokens >= 0
     && typeof state.task === "string" && state.task.length > 0
-    && typeof state.promise === "string" && state.promise.length > 0;
+    && typeof state.promise === "string" && state.promise.length > 0
+    && Number.isFinite(state.startedAt)
+    && Number.isFinite(state.updatedAt)
+    && Number.isFinite(state.tokensSoFar) && state.tokensSoFar >= 0
+    && Number.isFinite(state.tokenBase)
+    && Number.isFinite(state.lastSeq) && state.lastSeq >= 0
+    && Number.isFinite(state.lastEventAt) && state.lastEventAt >= 0
+    && typeof state.lastJudgedId === "string"
+    && typeof state.lastUserID === "string"
+    && typeof state.awaitingFirstUser === "boolean"
+    && typeof state.lastSent === "string"
+    && (state.pending === null || (typeof state.pending === "number" && Number.isFinite(state.pending) && state.pending >= 1))
+    && typeof state.degradeLogged === "boolean"
+    && (state.verify === undefined || typeof state.verify === "string");
   if (!shape) {
     await store.remove(stateKey(sessionID));
     notice("discard", "corrupt-or-version");

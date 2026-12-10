@@ -95,6 +95,9 @@ export function parseEntry(input: string, origin: "command" | "prefix"): ParsedE
   return parsed;
 }
 
+export const loopHint = (iteration: number, max: number, promise: string): string =>
+  `[ralph ${iteration}/${max}] Finish by printing ${promise} alone on the last line; do not print it early.`;
+
 export function taskPrompt(task: string, iteration: number, max: number, promise: string): string {
-  return `${task}\n\n[ralph ${iteration}/${max}] Finish by printing ${promise} alone on the last line; do not print it early.`;
+  return `${task}\n\n${loopHint(iteration, max, promise)}`;
 }
