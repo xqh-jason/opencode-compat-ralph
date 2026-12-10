@@ -47,4 +47,11 @@ describe("recorded host traces", () => {
       expect(event.durable).toBeUndefined();
     }
   });
+  test("the P7 trace keeps seq monotonic across two processes", () => {
+    const events = load("test/fixtures/p7-seq-restart.jsonl");
+    expect(events.length).toBe(8);
+    expect(new Set(events.map((event) => event.payload.pid)).size).toBe(2);
+    const seqs = events.map((event) => event.payload.seq);
+    expect([...seqs].sort((a, b) => a - b)).toEqual(seqs);
+  });
 });

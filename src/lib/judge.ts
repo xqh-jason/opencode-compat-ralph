@@ -93,7 +93,7 @@ export const runProcess: Runner = (command, options) =>
           chunks.shift();
           bytes -= first.length;
         } else {
-          const keep = first.subarray(first.length - (bytes - OUTPUT_TAIL_BYTES));
+          const keep = first.subarray(bytes - OUTPUT_TAIL_BYTES);
           chunks[0] = keep;
           bytes = OUTPUT_TAIL_BYTES;
         }

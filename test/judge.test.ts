@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { judge, lastAssistant, promiseHit, runProcess, textOf, type Runner } from "../src/lib/judge.ts";
+import { isVerifying, judge, killVerify, lastAssistant, promiseHit, runProcess, textOf, type Runner } from "../src/lib/judge.ts";
 import type { SessionMessage } from "../types/host";
 
 const assistant = (text: string, reasoning = ""): SessionMessage => ({
@@ -55,5 +55,18 @@ describe("judging", () => {
     expect(slow.timedOut).toBe(true);
     const tail = await runProcess("printf 'abcdefghij'", { cwd, timeoutMs: 5_000, sessionID: "t3" });
     expect(tail.output).toBe("abcdefghij");
+  });
+
+  test("runProcess can be killed and keeps a 4 KiB byte tail", async () => {
+    const cwd = process.cwd();
+    const hanging = runProcess("sleep 5", { cwd, timeoutMs: 60_000, sessionID: "kill" });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(isVerifying("kill")).toBe(true);
+    killVerify("kill");
+    const killed = await hanging;
+    expect(killed.timedOut).toBe(false);
+    expect(isVerifying("kill")).toBe(false);
+    const big = await runProcess("yes a | head -c 5000", { cwd, timeoutMs: 5_000, sessionID: "t4" });
+    expect(big.output.length).toBe(4096);
   });
 });

@@ -107,7 +107,7 @@ Violating any invariant is a release blocker, not a bug to schedule.
 - The command is supplied by the human on the entry line. It is never assembled from model text, file contents or tool output.
 - Working directory: the session's workspace root. Shell: the host's shell, exactly one `sh -c` level, no interpolation of model text.
 - Timeout: 120 seconds by default, hard cap 600. On timeout the child is killed and the run continues with reason `verify-timeout`.
-- Output: the last 4 KiB of combined stdout and stderr is kept for the log line; nothing is sent back to the model automatically.
+- Output: the last 4 KiB of combined stdout and stderr is captured; the log line carries a 200-character excerpt. Nothing is sent back to the model automatically, and verify output may contain secrets, so keep secrets out of the command.
 - Exit code 0 means done. Any other code, signal or timeout means continue, with the code logged.
 - At most one `verify` child per session; it is killed on cancel, on pause and on plugin cleanup.
 
