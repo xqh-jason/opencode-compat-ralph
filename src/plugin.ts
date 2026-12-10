@@ -27,13 +27,29 @@ export default {
 
     void loop.sweep().catch(() => {});
     const controller = new AbortController();
+    let attempts = 0;
     void (async () => {
-      for await (const event of host.subscribe(controller.signal)) {
+      // A dropped stream must not leave the plugin deaf; retry a bounded number
+      // of times, then fail loudly so a reload is visible.
+      while (attempts < 5 && !controller.signal.aborted) {
+        attempts += 1;
         try {
-          await loop.onEvent(event);
+          for await (const event of host.subscribe(controller.signal)) {
+            attempts = 0;
+            try {
+              await loop.onEvent(event);
+            } catch (error) {
+              host.notice("opencode-compat-ralph: event failed: " + String(error));
+            }
+          }
         } catch (error) {
-          host.notice("opencode-compat-ralph: event failed: " + String(error));
+          if (controller.signal.aborted) return;
+          host.notice("opencode-compat-ralph: subscription failed (" + attempts + "/5): " + String(error));
+          await new Promise((resolve) => setTimeout(resolve, 1000 * attempts));
         }
+      }
+      if (!controller.signal.aborted) {
+        host.notice("opencode-compat-ralph: event stream kept failing; reload the plugin");
       }
     })();
 

@@ -130,7 +130,7 @@ describe("specification contract", () => {
     expect(bad).toEqual([]);
   });
 
-  test("only the host adapter names the plugin context", () => {
+  test("only the host adapter dereferences the plugin context", () => {
     if (!exists("src")) return;
     const offenders: string[] = [];
     const scan = (dir: string) => {

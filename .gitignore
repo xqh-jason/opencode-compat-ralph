@@ -1,5 +1,7 @@
 node_modules/
 dist/
+.opencode/
+coverage/
 *.tgz
 *.log
 .DS_Store

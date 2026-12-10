@@ -23,7 +23,7 @@ function tokenize(text: string): string[] {
       else current += char;
       continue;
     }
-    if (char === '"' || char === "'") {
+    if ((char === '"' || char === "'") && (current === "" || current.endsWith("="))) {
       quote = char;
       continue;
     }

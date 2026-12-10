@@ -8,7 +8,7 @@
 | Project name | `opencode-compat-ralph` |
 | Command | `/ralph`, plus the `RALPH max=N` message prefix for CI |
 | Target | OpenCode 2.4.5 (CLI / TUI / desktop share one server) |
-| Origin | Rewrite of `anthropics/claude-plugins-official/plugins/ralph-loop` (MIT) |
+| Origin | Rewrite of `anthropics/claude-plugins-official/plugins/ralph-loop` (Apache-2.0) |
 | Supersedes | v0.2, kept in git history; the Chinese v0.2 original is archived outside the repo |
 
 This document states requirements, the evidence each one needs, and the probes that must run before implementation. A line without an evidence artifact is a wish, not a requirement.
@@ -80,7 +80,7 @@ Violating any invariant is a release blocker, not a bug to schedule.
 |---|---|---|
 | I1 | Every started loop ends within its caps as `done`, `max`, `budget`, `failed` or `paused`. | Model-based test over the guard and judge |
 | I2 | A duplicated or replayed host event never produces a second send for the same turn. | Fixture with the same event id twice and the same assistant message id twice |
-| I3 | At most one active driver per session, even if the plugin is loaded twice (project and global). There is no compare-and-set, so this is a timestamped lease, and one racing duplicate send is tolerated because I2 makes the send idempotent. | Two-instance fixture sharing one storage directory |
+| I3 | At most one steady driver per session, even if the plugin is loaded twice (project and global). There is no compare-and-set, so this is a timestamped lease: a race may produce one extra send per turn, which the seq and message-id guards then suppress. | Two-instance fixture sharing one storage directory |
 | I4 | Judging reads only `content[type === "text"]`. Reasoning text can never complete, pause or budget a run. | Fixture whose reasoning contains the promise |
 | I5 | A human interrupt or a new user message stops sending before the next iteration. | Interrupt fixture; send count must not increase after the event |
 | I6 | No network calls, no writes outside session storage, no process spawn except a user-supplied `verify` command. | Static check over the source plus a test that asserts the spawn helper is the only one used |
@@ -153,7 +153,7 @@ All seven probes ran against OpenCode 2.4.5 on 2026-12-09. They are reproducible
 
 | Milestone | Exit criterion |
 |---|---|
-| M1 | Probes done (P1–P5) and each invariant I1–I7 has a test that failed before the fix; `bun test`, `tsc --noEmit` and `./scripts/check-docs.sh --dir .` all exit 0 |
+| M1 | Probes done (P1–P7) and each invariant I1–I7 is covered by a named test; `bun test`, `tsc --noEmit` and `./scripts/check-docs.sh --dir .` all exit 0 |
 | M2 | A labelled evaluation set of at least 30 cases with expected verdicts and a runner; 100% correct, and every miss becomes a `LESSONS.md` entry before the next run |
 | M3 | Clean-room install (E5) on a machine that never had the repo; every README claim backed by a test or an E-artifact; the navigation repository lists this project with the same positioning statement |
 

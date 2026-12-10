@@ -1,6 +1,6 @@
 {
   "name": "opencode-compat-ralph",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Replay Claude Code's ralph-loop plugin semantics on OpenCode's native event model. Unofficial.",
   "type": "module",
   "license": "MIT",
@@ -27,8 +27,13 @@
     "types",
     "README.md",
     "README.zh-CN.md",
-    "LICENSE",
-    "LICENSE-APACHE",
-    "NOTICE"
-  ]
+    "LICENSE"
+  ],
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xqh-jason/opencode-compat-ralph.git"
+  }
 }

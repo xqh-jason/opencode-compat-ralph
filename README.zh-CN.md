@@ -30,7 +30,7 @@ RALPH max=5 <task>
 ```
 
 - `max` 必填，且至少为 1。
-- promise 是 assistant 正文最后三个非空行之一的整行内容，或可选 `verify` 命令退出码为 0 时停止。
+- promise 是 assistant 正文最后三个非空行之一的整行内容；出现 promise 后，可选 `verify` 命令还须退出码为 0。
 - 你发新消息时循环暂停，不抢跑。
 - `/ralph-cancel` 清理状态。
 - 每步一行日志，跑完可以只看日志复原轨迹。
@@ -78,4 +78,4 @@ bun run eval
 
 ## 许可
 
-MIT。循环思路来自 Geoffrey Huntley 的 "Ralph Wiggum" 技术；原插件是 Anthropic 以 MIT 许可发布的 `ralph-loop`。
+MIT。循环思路来自 Geoffrey Huntley 的 "Ralph Wiggum" 技术；原插件是 Anthropic 以 Apache-2.0 许可发布的 `ralph-loop`，仅测试用的 oracle 移植自它（`NOTICE`、`LICENSE-APACHE`）。

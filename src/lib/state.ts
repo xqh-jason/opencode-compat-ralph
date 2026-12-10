@@ -27,6 +27,7 @@ export interface State {
   lastUserID: string;
   awaitingFirstUser: boolean;
   lastSent: string;
+  pending: number | null;
   degradeLogged: boolean;
 }
 
@@ -59,6 +60,20 @@ export async function loadState(store: Store, sessionID: string, now: number, no
     return null;
   }
   const state = raw as State;
+  const shape = state
+    && typeof state === "object"
+    && typeof state.active === "boolean"
+    && Number.isFinite(state.iteration) && state.iteration >= 1
+    && Number.isFinite(state.max) && state.max >= 1
+    && Number.isFinite(state.wallMs) && state.wallMs > 0
+    && Number.isFinite(state.tokens) && state.tokens >= 0
+    && typeof state.task === "string" && state.task.length > 0
+    && typeof state.promise === "string" && state.promise.length > 0;
+  if (!shape) {
+    await store.remove(stateKey(sessionID));
+    notice("discard", "corrupt-or-version");
+    return null;
+  }
   if (now - state.updatedAt > STATE_TTL_MS) {
     await store.remove(stateKey(sessionID));
     notice("discard", "ttl");

@@ -14,7 +14,7 @@ Legend: **D** already expressed in code, types or tests (delete the prose); **M*
 | # | File | Claim | Class | Action |
 |---|---|---|---|---|
 | 1 | AGENTS.md | Task-to-document pointer table | K | Keep; targets are checked by test |
-| 2 | AGENTS.md | Only `src/host.ts` touches `ctx.*` | M | `test/spec-contract.test.ts` (activates when `src/` exists) |
+| 2 | AGENTS.md | Only `src/lib/host.ts` touches `ctx.*` | M | `test/spec-contract.test.ts` (activates when `src/` exists) |
 | 3 | AGENTS.md | `max` is mandatory | D | R1 and ADR-0005 own it |
 | 4 | AGENTS.md | Judge only `content[type === "text"]` | D | R2 and ADR-0002 own it |
 | 5 | AGENTS.md | Interruption is event-first with id fallback | D | R4 and ADR-0006 own it |

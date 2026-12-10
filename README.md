@@ -30,7 +30,7 @@ RALPH max=5 <task>
 ```
 
 - `max` is required and must be at least 1.
-- The loop stops when the promise is the entire content of one of the last three non-empty lines of the assistant's text, or when an optional `verify` command exits 0.
+- The loop stops when the promise is the entire content of one of the last three non-empty lines of the assistant's text; after the promise appears, an optional `verify` command must also exit 0.
 - Typing a new message pauses the loop instead of fighting you for the turn.
 - `/ralph-cancel` clears the state.
 - Every step logs one line, so a finished run can be reconstructed from the log alone.
@@ -78,4 +78,4 @@ Documents are English-first; the Chinese README is a translation and must not co
 
 ## License
 
-MIT. The loop idea comes from Geoffrey Huntley's "Ralph Wiggum" technique; the original plugin is Anthropic's MIT-licensed `ralph-loop`.
+MIT. The loop idea comes from Geoffrey Huntley's "Ralph Wiggum" technique; the original plugin is Anthropic's Apache-2.0-licensed `ralph-loop`, and the test-only oracle port derives from it (`NOTICE`, `LICENSE-APACHE`).

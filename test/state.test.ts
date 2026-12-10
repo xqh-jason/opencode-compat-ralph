@@ -21,7 +21,7 @@ const store = () => {
 const state = (overrides: Partial<State> = {}): State => ({
   version: 1, active: true, iteration: 1, max: 3, promise: "D", tokens: 0, wallMs: 1000,
   task: "t", startedAt: 0, updatedAt: 0, tokensSoFar: 0, tokenBase: -1, lastSeq: 0, lastEventAt: 0,
-  lastJudgedId: "", lastUserID: "", awaitingFirstUser: false, lastSent: "", degradeLogged: false,
+  lastJudgedId: "", lastUserID: "", awaitingFirstUser: false, lastSent: "", pending: null, degradeLogged: false,
   ...overrides,
 });
 

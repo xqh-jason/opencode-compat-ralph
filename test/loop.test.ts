@@ -222,4 +222,55 @@ describe("loop guards", () => {
     await other.onEvent(event("session.execution.succeeded", 4));
     expect(host.sends.length).toBe(1);
   });
+
+  test("a second entry starts a new run after a terminal", async () => {
+    const { host, loop, logs } = make([
+      { id: "u1", type: "user", text: "RALPH max=2\nFirst" },
+      assistant("a1", "done\nRALPH_DONE"),
+    ]);
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(logs.at(-1)?.decision).toBe("done");
+    host.messages = [
+      { id: "u1", type: "user", text: "RALPH max=2\nFirst" },
+      assistant("a1", "done\nRALPH_DONE"),
+      { id: "u2", type: "user", text: "RALPH max=3\nSecond" },
+      assistant("a2", "working"),
+    ];
+    await loop.onEvent(event("session.execution.succeeded", 5));
+    expect(logs.at(-1)?.decision).toBe("send");
+    expect(host.sends.length).toBe(1);
+  });
+
+  test("usage traffic cannot keep an inactive record alive", async () => {
+    const { host, loop, logs } = make([
+      { id: "u1", type: "user", text: "RALPH max=2\nFirst" },
+      assistant("a1", "done\nRALPH_DONE"),
+    ]);
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    const before = JSON.stringify(host.storageMap.get("ralph:" + session));
+    await loop.onEvent(event("session.usage.updated", 4, { tokens: { input: 5, output: 5 } }));
+    expect(JSON.stringify(host.storageMap.get("ralph:" + session))).toBe(before);
+    expect(logs.length).toBe(2);
+  });
+
+  test("both send paths failing ends the run", async () => {
+    const { host, loop, logs } = make();
+    host.failSynthetic = true;
+    host.failPrompt = true;
+    await loop.start(session, "max=3\nFix", "command");
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(logs.at(-1)?.decision).toBe("failed");
+    expect(logs.at(-1)?.reason).toBe("send");
+  });
+
+  test("a partially written record is discarded", async () => {
+    const { host, loop, logs } = make([
+      { id: "u1", type: "user", text: "RALPH max=2\nFix" },
+      assistant("a1", "done\nRALPH_DONE"),
+    ]);
+    host.storageMap.set("ralph:" + session, { version: 1 });
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(logs.some((line) => line.reason === "corrupt-or-version")).toBe(true);
+    expect(logs.at(-1)?.decision).toBe("done");
+  });
 });

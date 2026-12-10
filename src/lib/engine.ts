@@ -7,6 +7,7 @@ import { makeLine, type LogLine } from "./log.ts";
 import {
   acquireLease,
   consumedKey,
+  leaseKey,
   loadState,
   removeState,
   saveState,
@@ -22,6 +23,17 @@ export interface LoopOptions {
 }
 
 const USAGE = 'Usage: /ralph max=N [promise=X] [verify="cmd"] [tokens=N] [wall=30m] <task>';
+const EXECUTION_EVENTS = new Set([
+  "session.execution.succeeded",
+  "session.execution.interrupted",
+  "session.execution.failed",
+]);
+
+function redact(text: string): string {
+  return text
+    .replace(/(bearer|token|secret|key|password|authorization)[=: ]+[^\s"']+/gi, "$1=[redacted]")
+    .replace(/(sk-|ghp_|github_pat_)[\w-]+/gi, "[redacted]");
+}
 
 export class Loop {
   constructor(
@@ -73,12 +85,14 @@ export class Loop {
       lastUserID,
       awaitingFirstUser: lastUserID === "",
       lastSent: "",
+      pending: null,
       degradeLogged: false,
     };
   }
 
   async start(sessionID: string, input: string, origin: "command" | "prefix"): Promise<boolean> {
     killVerify(sessionID);
+    await this.host.storage.remove(leaseKey(sessionID));
     const parsed = parseEntry(input, origin);
     if ("error" in parsed) {
       this.emit(sessionID, null, "reject", (parsed as ParseError).error);
@@ -98,7 +112,9 @@ export class Loop {
     const user = lastUser(messages);
     const state = this.seed(parsed, user?.id ?? "");
     await saveState(this.host.storage, sessionID, state);
-    if (origin === "prefix" && user) await this.host.storage.set(consumedKey(sessionID), { id: user.id, at: this.host.now() });
+    if (origin === "prefix" && user) {
+      await this.host.storage.set(consumedKey(sessionID), { id: user.id, at: this.host.now() });
+    }
     this.emit(sessionID, state, "start", `max=${state.max}`);
     return true;
   }
@@ -122,8 +138,10 @@ export class Loop {
     killVerify(sessionID);
     if (!(await this.stillActive(sessionID))) return; // cancelled during judge; do not resurrect
     state.active = false;
+    state.pending = null;
     state.updatedAt = this.host.now();
     await saveState(this.host.storage, sessionID, state);
+    await this.host.storage.remove(leaseKey(sessionID)); // a new run must not wait for this lease
     this.emit(sessionID, state, terminal, reason);
   }
 
@@ -132,7 +150,7 @@ export class Loop {
     return current?.active ? current : null;
   }
 
-  private async send(sessionID: string, state: State): Promise<boolean> {
+  private async send(sessionID: string, state: State): Promise<"sent" | "cancelled" | "failed"> {
     const text = taskPrompt(state.task, state.iteration, state.max, state.promise);
     try {
       await this.host.synthetic(sessionID, text);
@@ -140,14 +158,31 @@ export class Loop {
       try {
         await this.host.prompt(sessionID, text);
       } catch {
-        return false;
+        return "failed";
       }
     }
+    if (!(await this.stillActive(sessionID))) return "cancelled"; // cancelled while sending; do not resurrect
     state.lastSent = text;
+    state.pending = null;
     state.updatedAt = this.host.now();
-    if (!(await this.stillActive(sessionID))) return true; // cancelled while sending; do not resurrect
     await saveState(this.host.storage, sessionID, state);
-    return true;
+    return "sent";
+  }
+
+  private async maybeStartFromPrefix(sessionID: string): Promise<State | null> {
+    let messages: readonly SessionMessage[] = [];
+    try {
+      messages = await this.read(sessionID);
+    } catch {
+      return null;
+    }
+    const user = lastUser(messages);
+    if (!user?.text || !/^RALPH\b/.test(user.text.trim())) return null;
+    const consumed = await this.host.storage.get<string | { id: string; at: number }>(consumedKey(sessionID));
+    const consumedId = typeof consumed === "string" ? consumed : consumed?.id;
+    if (consumedId && consumedId === user.id) return null;
+    if (!(await this.start(sessionID, user.text, "prefix"))) return null;
+    return this.stillActive(sessionID);
   }
 
   async onEvent(event: HostEvent): Promise<void> {
@@ -158,7 +193,7 @@ export class Loop {
       const state = await loadState(this.host.storage, sessionID, this.host.now(), (decision, reason) =>
         this.emit(sessionID, null, decision, reason),
       );
-      if (!state) return;
+      if (!state?.active) return; // a dead record must not be kept alive by usage traffic
       const tokens = (event.data as { tokens?: { input?: unknown; output?: unknown } }).tokens;
       const input = tokens?.input;
       const output = tokens?.output;
@@ -179,32 +214,17 @@ export class Loop {
       return;
     }
 
-    if (!["session.execution.succeeded", "session.execution.interrupted", "session.execution.failed"].includes(event.type)) {
-      return; // started and everything else never drives the loop
-    }
+    if (!EXECUTION_EVENTS.has(event.type)) return; // started and everything else never drives the loop
 
     let state = await loadState(this.host.storage, sessionID, this.host.now(), (decision, reason) =>
       this.emit(sessionID, null, decision, reason),
     );
-    if (!state) {
+    if (!state?.active) {
+      // A finished or missing run can always be restarted by a fresh RALPH prefix.
       if (event.type !== "session.execution.succeeded") return;
-      let messages: readonly SessionMessage[] = [];
-      try {
-        messages = await this.read(sessionID);
-      } catch {
-        return;
-      }
-      const user = lastUser(messages);
-      if (!user?.text || !/^RALPH\b/.test(user.text.trim())) return;
-      const consumed = await this.host.storage.get<string | { id: string; at: number }>(consumedKey(sessionID));
-      const consumedId = typeof consumed === "string" ? consumed : consumed?.id;
-      if (consumedId && consumedId === user.id) return;
-      if (!(await this.start(sessionID, user.text, "prefix"))) return;
-      state = await this.stillActive(sessionID);
+      state = await this.maybeStartFromPrefix(sessionID);
       if (!state) return;
     }
-
-    if (!state.active) return;
 
     if (isDuplicate(state, event.durable?.seq, event.created)) return;
     if (typeof event.durable?.seq === "number") state.lastSeq = event.durable.seq;
@@ -217,6 +237,15 @@ export class Loop {
     if (event.type === "session.execution.failed") {
       const error = (event.data as { error?: { type?: string } }).error;
       return this.stop(sessionID, state, "failed", error?.type ?? "failed");
+    }
+
+    // A crash between "mark pending" and "send" resumes with exactly one send.
+    if (state.pending != null) {
+      state.iteration = state.pending;
+      const result = await this.send(sessionID, state);
+      if (result === "failed") return this.stop(sessionID, state, "failed", "send");
+      this.emit(sessionID, state, "send", "resume");
+      return;
     }
 
     let messages: readonly SessionMessage[];
@@ -252,10 +281,8 @@ export class Loop {
       runner: this.options.runner,
     });
     if (verdict.verify) {
-      const detail = verdict.verify.timedOut
-        ? "timeout"
-        : "exit=" + String(verdict.verify.code);
-      this.emit(sessionID, state, "verify", detail + " output=" + verdict.verify.output.slice(-200));
+      const detail = verdict.verify.timedOut ? "timeout" : "exit=" + String(verdict.verify.code);
+      this.emit(sessionID, state, "verify", detail + " output=" + redact(verdict.verify.output.slice(-200)));
     }
     if (verdict.done) return this.stop(sessionID, state, "done", verdict.reason);
 
@@ -267,11 +294,13 @@ export class Loop {
     if (cap) return this.stop(sessionID, state, cap.terminal, cap.reason);
 
     state.iteration += 1;
+    state.pending = state.iteration; // mark before send so a crash can resume
     state.updatedAt = this.host.now();
     await saveState(this.host.storage, sessionID, state);
     const active = await this.stillActive(sessionID);
     if (!active) return;
-    if (!(await this.send(sessionID, state))) return this.stop(sessionID, state, "failed", "send");
+    const result = await this.send(sessionID, state);
+    if (result === "failed") return this.stop(sessionID, state, "failed", "send");
     this.emit(sessionID, state, "send", "iteration");
   }
 

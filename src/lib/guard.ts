@@ -37,7 +37,11 @@ export interface InterruptCheck {
 export function userMessageAfter(state: State, messages: readonly SessionMessage[]): InterruptCheck {
   const user = lastUser(messages);
   if (!user) return { paused: false };
-  if (typeof user.text === "string" && user.text === state.lastSent) return { paused: false, adopt: user.id };
+  if (typeof user.text === "string") {
+    if (user.text === state.lastSent) return { paused: false, adopt: user.id };
+    // The prompt fallback delivers the loop's own hint; only the loop emits this tag.
+    if (user.text.startsWith(`[ralph ${state.iteration}/${state.max}]`)) return { paused: false, adopt: user.id };
+  }
   if (state.lastUserID === "" && state.awaitingFirstUser) return { paused: false, adopt: user.id };
   if (state.lastUserID === "") return { paused: true };
   return { paused: user.id !== state.lastUserID };

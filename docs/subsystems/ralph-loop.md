@@ -27,6 +27,6 @@ See invariants I1-I7 and requirements R4/R6. This page does not restate the mach
 
 ## Verification
 
-`bun test`, `tsc --noEmit` and `./scripts/check-docs.sh --dir .`
+`bun test`, `tsc --noEmit`, `bun run eval` and `./scripts/check-docs.sh --dir .`
 
 Index: [README.md](./README.md). Rule tables: [code-standards.md](../code-standards.md).

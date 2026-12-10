@@ -17,9 +17,12 @@ export class FakeHost implements Host {
   handlers = new Map<string, (input: SessionCommandInput) => Promise<void>>();
 
   readonly storage: Store = {
-    get: async <T,>(key: string) => this.storageMap.get(key) as T | undefined,
+    get: async <T,>(key: string) => {
+      const value = this.storageMap.get(key);
+      return value === undefined ? undefined : (structuredClone(value) as T);
+    },
     set: async (key, value) => {
-      this.storageMap.set(key, value);
+      this.storageMap.set(key, structuredClone(value));
     },
     remove: async (key) => {
       this.storageMap.delete(key);

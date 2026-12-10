@@ -4,6 +4,13 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -13,5 +20,6 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      # The gate's TEST_CMD runs bun test and bun run typecheck.
+      # The gate's TEST_CMD runs bun test, bun run typecheck and bun run eval.
       - run: ./scripts/check-docs.sh --dir .
+      - run: npm pack --dry-run

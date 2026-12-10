@@ -45,7 +45,7 @@ describe("repository contract", () => {
 
   test("CI runs the gate, and the gate runs the other two checks", () => {
     expect(read(".github/workflows/checks.yml")).toContain("./scripts/check-docs.sh");
-    expect(read("scripts/check-docs.conf")).toContain("TEST_CMD=bun test && bun run typecheck");
+    expect(read("scripts/check-docs.conf")).toContain("TEST_CMD=bun test && bun run typecheck && bun run eval");
   });
 
   test("the two READMEs keep the same structure", () => {

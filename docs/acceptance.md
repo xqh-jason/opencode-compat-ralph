@@ -14,7 +14,13 @@ One row per invariant, probe and milestone sub-item. Behaviour requirements R1â€
 | P6 | App version, loader depth, context payload and synthetic visibility measured | `docs/probes/p6-app-context.md` | Locked |
 | P7 | `durable.seq` continued across a second process | `docs/probes/p7-seq-restart.md` | Locked |
 | E3 | The oracle agrees on the overlap and pins the intended divergence | `test/oracle/compare.test.ts` | Locked |
-| I1â€“I7 | Each invariant is exercised by a test: termination, duplicate seq and message, lease, text-only judging, both interruption paths and the static confinement scan | `test/loop.test.ts`, `test/judge.test.ts`, `test/spec-contract.test.ts` | Locked |
+| I2 | Duplicate seq and replayed message id never produce a second send | `test/loop.test.ts` | Locked |
+| I4 | Reasoning text never completes a run | `test/judge.test.ts`, `test/fixtures/m1/done.json` | Locked |
+| I5 | Both interruption paths stop sends | `test/loop.test.ts` | Locked |
+| I6 | No network; the only spawn is verify; ctx is confined | `test/spec-contract.test.ts` | Locked (static scan) |
+| I7 | Missing usage degrades once and keeps the cap | `test/loop.test.ts` | Locked |
+| I1 | Every run reaches a terminal within its caps | `test/loop.test.ts` | Open (model-based suite not built) |
+| I3 | At most one steady driver; a race may cost one extra send | `test/loop.test.ts`, `test/state.test.ts` | Open (lease race needs a live two-instance run) |
 | M1-01 | Six regression fixtures pass: done, max, budget, paused, corrupt state, verify failure | `test/loop.test.ts` | Locked |
 | M1-02 | `session.execution.failed` ends the run as failed and never sends another iteration | `test/loop.test.ts` | Locked |
 | M1-03 | A duplicate `durable.seq` never produces a second send | `test/loop.test.ts` | Locked |
@@ -22,7 +28,7 @@ One row per invariant, probe and milestone sub-item. Behaviour requirements R1â€
 | M1-05 | Every decision emits one structured line matching the R8 schema | `test/log.test.ts` | Locked |
 | M1-06 | `/ralph-cancel` removes the key and logs one `cancelled` line | `test/loop.test.ts` | Locked |
 | M1-07 | Token and wall caps stop at the boundary and pass one step before it | `test/guard.test.ts` | Locked |
-| M1-08 | The verify child is killed on cancel and the output tail is 4 KiB | `test/judge.test.ts`, `test/loop.test.ts` | Locked |
+| M1-08 | The verify child is killed on timeout and by killVerify; the captured tail is 4 KiB | `test/judge.test.ts` | Locked |
 | M2-01 | Labelled evaluation set of at least 30 cases, 100% correct verdicts | `test/eval/cases.json`, `scripts/eval.ts` | Locked |
 | M2-02 | The evaluation set runs on two providers and both reach 100% | `scripts/eval.ts` | Locked |
 | M3-01 | Clean-room install plus one scripted session in a fresh directory | `scripts/clean-room.sh` | Locked (dry-run) |
