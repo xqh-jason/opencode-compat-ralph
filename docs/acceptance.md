@@ -33,7 +33,7 @@ One row per invariant, probe and milestone sub-item. Behaviour requirements R1â€
 | M2-01 | Labelled evaluation set of at least 30 cases, 100% correct verdicts | `test/eval/cases.json`, `scripts/eval.ts` | Locked |
 | M2-02 | The frozen two-provider corpus replays with 100% correct verdicts; a live provider run is a separate manual step | `scripts/eval.ts` | Locked |
 | M3-01 | Clean-room install plus one scripted session in a fresh directory | `scripts/clean-room.sh` | Locked (dry-run) |
-| M3-02 | Navigation repository lists this project with the same positioning statement | external `xqh-jason/opencode-compat` README.md, planned row and positioning text | Open |
+| M3-02 | Navigation repository lists this project with the same positioning statement and the source-install path | `gh api repos/xqh-jason/opencode-compat/contents/README.md` (pushed as `27c0b91`) | Open (npm intentionally unpublished) |
 
 ## Conventions
 

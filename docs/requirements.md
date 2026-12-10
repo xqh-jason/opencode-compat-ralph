@@ -4,7 +4,7 @@
 |---|---|
 | Version | **v0.3 (depth pass)** |
 | Date | 2026-12-09 |
-| Status | Probes P1–P8 recorded; **M1 and M2 complete, M3 dry-run verified; publication pending a human** |
+| Status | Probes P1–P8 recorded; **M1 and M2 complete; clean-room dry-run verified; GitHub repositories public; npm publication intentionally skipped** |
 | Project name | `opencode-compat-ralph` |
 | Command | `/ralph`, plus the `RALPH max=N` message prefix for CI |
 | Target | OpenCode 2.4.5 (CLI / TUI / desktop share one server) |
@@ -170,4 +170,4 @@ Acceptance rows `E8` and `E9` are defined in section 7; `M1-xx`, `M2-xx` and `M3
 
 ## Appendix A: Naming and family
 
-Navigation repository: `xqh-jason/opencode-compat` (private until M3). Naming is otherwise unchanged from v0.2 and kept in git history: `opencode-compat-<target>` family, `opencode-compat-ralph` for this project, no npm scope, project-scoped install by default, MIT. Collision checks were measured on 2026-12-09 and recorded in the v0.2 revision.
+Navigation repository: `xqh-jason/opencode-compat` (public; the npm package is intentionally unpublished, so the navigation page uses the source-install path). Naming is otherwise unchanged from v0.2 and kept in git history: `opencode-compat-<target>` family, `opencode-compat-ralph` for this project, no npm scope, project-scoped install by default, MIT. Collision checks were measured on 2026-12-09 and recorded in the v0.2 revision.

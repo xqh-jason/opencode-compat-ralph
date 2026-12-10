@@ -16,7 +16,11 @@ Row shape (placeholder example, not a real entry; append real questions in this 
 
 | Is `durable.seq` monotonic across a host restart? P7 measured it continues (28 → 30) across two server processes; a reset is still unobserved. | The created-time fallback remains a belt for a future reset, but no reset has been seen. | Maintainer | Decided |
 
-| Who runs `npm publish` and the navigation-repo push for M3, and in what order? | Both are irreversible public actions; the nightly left them untouched by design. | Maintainer | Open |
+| Who runs `npm publish` and the navigation-repo push for M3, and in what order? | Both are irreversible public actions; the nightly left them untouched by design. | Maintainer | Decided |
+
+Decided on 2026-12-10:
+
+- Both GitHub repositories were made public and the navigation README was pushed as `27c0b91`; npm publication was intentionally skipped, so the navigation page points at the source-install path.
 
 Decided on 2026-12-09:
 

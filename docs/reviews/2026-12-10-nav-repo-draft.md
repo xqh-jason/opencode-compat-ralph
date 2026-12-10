@@ -35,3 +35,7 @@ See its README for the measured host contract and install limits. The remaining 
 
 - Push, open a PR, or edit the remote repository.
 - Add star counts, dates, or claims not backed by the project README.
+
+## Resolution (2026-12-10)
+
+Both repositories were made public and this draft was applied and pushed as `27c0b91`. The `npm i -D` line was replaced with the source-install path because npm publication was intentionally skipped.

@@ -6,7 +6,7 @@
 
 `/ralph` re-feeds the same prompt into the same session until the model reports it is done, an iteration cap is reached, or you type something. It is a rewrite of the `ralph-loop` plugin's "Ralph Wiggum" loop for OpenCode's plugin API, not a translation of its files.
 
-**Status:** pre-release. Seven host probes are recorded under [docs/probes/](./docs/probes/). The loop core (M1) and the evaluation set (M2) are in place; nothing is published to npm yet.
+**Status:** pre-release. Eight host probes are recorded under [docs/probes/](./docs/probes/). The loop core (M1) and the evaluation set (M2) are in place; the GitHub sources are public and no npm package is published yet.
 
 ## Why a rewrite
 
