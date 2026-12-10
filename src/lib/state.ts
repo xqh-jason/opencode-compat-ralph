@@ -25,6 +25,7 @@ export interface State {
   lastEventAt: number;
   lastJudgedId: string;
   lastUserID: string;
+  awaitingFirstUser: boolean;
   lastSent: string;
   degradeLogged: boolean;
 }

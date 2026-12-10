@@ -5,7 +5,7 @@ import type { State } from "../src/lib/state.ts";
 const base: State = {
   version: 1, active: true, iteration: 1, max: 3, promise: "D", tokens: 10, wallMs: 1000,
   task: "t", startedAt: 0, updatedAt: 0, tokensSoFar: 0, tokenBase: -1, lastSeq: 0, lastEventAt: 0,
-  lastJudgedId: "", lastUserID: "", lastSent: "", degradeLogged: false,
+  lastJudgedId: "", lastUserID: "", awaitingFirstUser: false, lastSent: "", degradeLogged: false,
 };
 
 describe("caps fire exactly at the boundary", () => {

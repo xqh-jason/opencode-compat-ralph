@@ -156,15 +156,6 @@ describe("loop guards", () => {
     expect(host.sends.length).toBe(0);
   });
 
-  test("a second instance yields to the live lease", async () => {
-    const { host, loop } = make();
-    await loop.start(session, "max=5\nFix", "command");
-    await loop.onEvent(event("session.execution.succeeded", 3));
-    const other = new Loop(host, { owner: "other", log: () => {}, runner: async () => ({ code: 0, timedOut: false, output: "" }) });
-    await other.onEvent(event("session.execution.interrupted", 4));
-    expect(host.sends.length).toBe(1);
-  });
-
   test("cancel removes the state and a replay does not restart the entry", async () => {
     const { host, loop, logs } = make([
       { id: "u1", type: "user", text: "RALPH max=3\nFix" },
@@ -202,5 +193,33 @@ describe("loop guards", () => {
     await loop.onEvent(event("session.usage.updated", 4, { tokens: {} }));
     await loop.onEvent(event("session.usage.updated", 5, { tokens: {} }));
     expect(logs.filter((line) => line.decision === "degrade").length).toBe(1);
+  });
+
+  test("a command entry whose message is not in context yet adopts it instead of pausing", async () => {
+    const { host, loop, logs } = make([]);
+    await loop.start(session, "max=3\nFix", "command");
+    host.messages = [{ id: "u0", type: "user", text: "/ralph max=3 Fix" }, assistant("a1", "still working")];
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(logs.some((line) => line.reason === "user-message")).toBe(false);
+    expect(host.sends.length).toBe(1);
+    host.messages = [
+      { id: "u0", type: "user", text: "/ralph max=3 Fix" },
+      assistant("a1", "still working"),
+      { id: "u2", type: "user", text: "stop" },
+      assistant("a2", "still working"),
+    ];
+    await loop.onEvent(event("session.execution.succeeded", 4));
+    expect(logs.at(-1)?.reason).toBe("user-message");
+  });
+
+  test("two instances do not both drive the same turn", async () => {
+    const { host, loop } = make([{ id: "u0", type: "user", text: "/ralph max=5 Fix" }, assistant("a1", "still working")]);
+    await loop.start(session, "max=5\nFix", "command");
+    await loop.onEvent(event("session.execution.succeeded", 3));
+    expect(host.sends.length).toBe(1);
+    host.messages = [{ id: "u0", type: "user", text: "/ralph max=5 Fix" }, assistant("a2", "still working")];
+    const other = new Loop(host, { owner: "other", log: () => {}, runner: async () => ({ code: 0, timedOut: false, output: "" }) });
+    await other.onEvent(event("session.execution.succeeded", 4));
+    expect(host.sends.length).toBe(1);
   });
 });

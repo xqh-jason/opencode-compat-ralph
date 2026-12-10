@@ -71,12 +71,14 @@ export class Loop {
       lastEventAt: 0,
       lastJudgedId: "",
       lastUserID,
+      awaitingFirstUser: lastUserID === "",
       lastSent: "",
       degradeLogged: false,
     };
   }
 
   async start(sessionID: string, input: string, origin: "command" | "prefix"): Promise<boolean> {
+    killVerify(sessionID);
     const parsed = parseEntry(input, origin);
     if ("error" in parsed) {
       this.emit(sessionID, null, "reject", (parsed as ParseError).error);
@@ -118,6 +120,7 @@ export class Loop {
 
   private async stop(sessionID: string, state: State, terminal: Terminal, reason: string): Promise<void> {
     killVerify(sessionID);
+    if (!(await this.stillActive(sessionID))) return; // cancelled during judge; do not resurrect
     state.active = false;
     state.updatedAt = this.host.now();
     await saveState(this.host.storage, sessionID, state);
@@ -226,6 +229,7 @@ export class Loop {
     const interrupt = userMessageAfter(state, messages);
     if (interrupt.adopt) {
       state.lastUserID = interrupt.adopt;
+      state.awaitingFirstUser = false;
       state.updatedAt = this.host.now();
       await saveState(this.host.storage, sessionID, state);
     }
