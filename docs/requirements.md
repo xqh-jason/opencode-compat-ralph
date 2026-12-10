@@ -4,7 +4,7 @@
 |---|---|
 | Version | **v0.3 (depth pass)** |
 | Date | 2026-12-09 |
-| Status | Probes P1–P7 recorded; **M1 and M2 complete, M3 dry-run verified; publication pending a human** |
+| Status | Probes P1–P8 recorded; **M1 and M2 complete, M3 dry-run verified; publication pending a human** |
 | Project name | `opencode-compat-ralph` |
 | Command | `/ralph`, plus the `RALPH max=N` message prefix for CI |
 | Target | OpenCode 2.4.5 (CLI / TUI / desktop share one server) |
@@ -68,7 +68,7 @@ Consequences for the design:
 - Session lifecycle events carry `durable.seq`, monotonic per session; `usage.updated`, `text.delta`, `reasoning.delta` and `tool.progress` carry no `durable` field. De-duplicate on `durable.seq` where it exists.
 - The envelope is `{ id, created, type, durable?: { aggregateID, seq, version }, location?: { directory }, metadata?, data }`; `created` is epoch milliseconds. `durable.version` was 1 except for `session.instructions.updated` (2).
 - The version gate reads `ctx.app.version` (P6).
-- Messages sent with `ctx.session.synthetic` do not appear in the context user list (P6); the `prompt` fallback has not been measured for the same behaviour.
+- Messages sent with `ctx.session.synthetic` do not appear in the context user list (P6); text sent with `ctx.session.prompt` does appear as a user message with its own id (P8).
 - Plugin loading is flat: `.opencode/plugins/*.ts` are loaded, subdirectories are not (P6).
 - Details: [probes/p1-events.md](./probes/p1-events.md), [probes/p2-loading.md](./probes/p2-loading.md), [probes/p4-usage.json](./probes/p4-usage.json), [probes/p5-storage.md](./probes/p5-storage.md), [probes/p6-app-context.md](./probes/p6-app-context.md).
 
@@ -146,8 +146,9 @@ Each probe is a script plus a committed output artifact. A prose answer does not
 | P5 | Storage atomicity, compare-and-set, cleanup, concurrent writers | [probes/p5-storage.md](./probes/p5-storage.md) | Done |
 | P6 | App version, loader depth, context payload, synthetic visibility | [probes/p6-app-context.md](./probes/p6-app-context.md) | Done |
 | P7 | `durable.seq` across a host restart | [probes/p7-seq-restart.md](./probes/p7-seq-restart.md) | Done |
+| P8 | Prompt fallback appears in the context user list | [probes/p8-prompt-visibility.md](./probes/p8-prompt-visibility.md), [../test/fixtures/p8-prompt-visibility.jsonl](../test/fixtures/p8-prompt-visibility.jsonl) | Done |
 
-All seven probes ran against OpenCode 2.4.5 on 2026-12-09. They are reproducible with a probe plugin in `<project>/.opencode/plugins/` and `opencode run --standalone`; each page records the exact commands.
+All eight probes ran against OpenCode 2.4.5: P1–P7 on 2026-12-09, P8 on 2026-12-10. They are reproducible with a probe plugin in `<project>/.opencode/plugins/` and `opencode run --standalone`; each page records the exact commands.
 
 ## 9. Acceptance ladder
 

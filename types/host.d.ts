@@ -82,6 +82,7 @@ export interface SessionApi {
     readonly text: string;
     readonly delivery?: string;
   }): Awaitable<unknown>;
+  /** Observed: the text appears in context as a user message with its own id (P8). */
   prompt(input: {
     readonly sessionID: string;
     readonly text: string;

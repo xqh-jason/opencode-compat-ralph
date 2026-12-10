@@ -33,6 +33,12 @@ describe("repository contract", () => {
     }
   });
 
+  test("the clean-room pass condition uses the pinned promise rule", () => {
+    const script = read("scripts/clean-room.sh");
+    expect(script).toContain("promiseHit(");
+    expect(script).toContain('promiseHit(first, "CLEAN_OK")');
+    expect(script).not.toContain('last.includes("ZZ_DONE_9F3")');
+  });
   test("the npm tarball ships the notices its README names", () => {
     const pkg = JSON.parse(read("package.json")) as { files: string[] };
     expect(pkg.files).toContain("NOTICE");
@@ -48,6 +54,12 @@ describe("repository contract", () => {
     expect(types.includes("session.idle")).toBe(false);
   });
 
+  test("CI actions are pinned to commit SHAs", () => {
+    const workflow = read(".github/workflows/checks.yml");
+    const uses = [...workflow.matchAll(/uses:\s*([^\s]+)/g)].map((match) => match[1] ?? "");
+    expect(uses.length).toBeGreaterThan(0);
+    for (const spec of uses) expect(spec).toMatch(/^.+@[0-9a-f]{40}$/);
+  });
   test("CI runs the gate, and the gate runs the other two checks", () => {
     expect(read(".github/workflows/checks.yml")).toContain("./scripts/check-docs.sh");
     expect(read("scripts/check-docs.conf")).toContain("TEST_CMD=bun test && bun run typecheck && bun run eval");

@@ -17,6 +17,43 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+const RELATIVE_IMPORT = /^\.{1,2}\//;
+const JUDGE_IMPORTS = new Set(["node:child_process"]);
+
+function scanSource(rel: string, body: string): string[] {
+  const offenders: string[] = [];
+  const usesCtx = /\bctx\.[a-z]/i.test(body) || /=\s*ctx\b/.test(body) || /\bfrom\s+ctx\b/.test(body);
+  if (usesCtx && rel !== "src/lib/host.ts") offenders.push(rel + ":ctx");
+  for (const match of body.matchAll(/^\s*import\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/gm)) {
+    const spec = match[1] ?? "";
+    if (RELATIVE_IMPORT.test(spec)) continue;
+    if (rel === "src/lib/judge.ts" && JUDGE_IMPORTS.has(spec)) continue;
+    offenders.push(`${rel}:external-import:${spec}`);
+  }
+  if (/\bimport\s*\(/.test(body)) offenders.push(rel + ":dynamic-import");
+  if (/\b(?:fetch|Bun\.(?:fetch|connect|spawn|write|serve)|WebSocket)\s*\(/.test(body)) offenders.push(rel + ":network");
+  if (/\brequire\s*\(/.test(body)) offenders.push(rel + ":require");
+  return offenders;
+}
+
+describe("source scan", () => {
+  test("flags network globals written with whitespace", () => {
+    expect(scanSource("src/lib/engine.ts", 'await fetch ("http://example.test");')).toContain("src/lib/engine.ts:network");
+    expect(scanSource("src/lib/engine.ts", 'Bun.connect("example.test")')).toContain("src/lib/engine.ts:network");
+  });
+
+  test("flags dynamic imports written with whitespace", () => {
+    expect(scanSource("src/lib/engine.ts", 'await import ("node:http");')).toContain("src/lib/engine.ts:dynamic-import");
+  });
+
+  test("flags any external import outside the allowlist", () => {
+    expect(scanSource("src/lib/engine.ts", 'import { get } from "node:http";')).toContain("src/lib/engine.ts:external-import:node:http");
+    expect(scanSource("src/lib/engine.ts", 'const mod = require("node:net");')).toContain("src/lib/engine.ts:require");
+    expect(scanSource("src/lib/judge.ts", 'import { spawn } from "node:child_process";')).toEqual([]);
+    expect(scanSource("src/lib/engine.ts", 'import { Loop } from "./lib/engine.ts";')).toEqual([]);
+  });
+});
+
 describe("specification contract", () => {
   test("documents are English-first", () => {
     const exempt = new Set(["README.zh-CN.md", "docs/requirements.md"]);
@@ -152,13 +189,7 @@ describe("specification contract", () => {
         const rel = `${dir}/${entry}`;
         const abs = join(root, rel);
         if (statSync(abs).isDirectory()) scan(rel);
-        else if (rel.endsWith(".ts")) {
-          const body = readFileSync(abs, "utf8");
-          const usesCtx = /\bctx\.[a-z]/i.test(body) || /=\s*ctx\b/.test(body) || /\bfrom\s+ctx\b/.test(body);
-          if (usesCtx && rel !== "src/lib/host.ts") offenders.push(rel + ":ctx");
-          if (rel !== "src/lib/judge.ts" && /node:child_process|node:fs|from\s+"fs"|Bun\.spawn|globalThis\.fetch/.test(body)) offenders.push(rel + ":spawn-or-fs");
-          if (/\bfetch\(|import\(/.test(body)) offenders.push(rel + ":network-or-dynamic-import");
-        }
+        else if (rel.endsWith(".ts")) offenders.push(...scanSource(rel, readFileSync(abs, "utf8")));
       }
     };
     scan("src");

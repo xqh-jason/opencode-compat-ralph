@@ -12,6 +12,7 @@ tar -xzf "$WORK/$tarball" -C "$WORK"
 rm -f "$WORK/$tarball"
 cp "$WORK/package/src/plugin.ts" "$WORK/project/.opencode/plugins/ralph.ts"
 cp -R "$WORK/package/src/lib" "$WORK/project/.opencode/plugins/lib"
+cp "$WORK/package/src/lib/judge.ts" "$WORK/judge.ts"
 
 out=$(cd "$WORK/project" && opencode run --standalone --archived --format json -m "${MODEL:-opencode-go/deepseek-v4.1-flash}" "RALPH max=2 promise=ZZ_DONE_9F3 Reply with exactly: CLEAN_OK" 2>&1)
 echo "$out" | tail -n 3
@@ -21,14 +22,16 @@ sid=$(printf '%s' "$out" | grep -o 'ses_[A-Za-z0-9]*' | head -n 1)
 (cd "$WORK/project" && opencode session export "$sid" 2>/dev/null) > "$WORK/session.json"
 
 cat > "$WORK/count.ts" <<'TS'
+import { promiseHit } from "./judge.ts";
+
 const data = await Bun.file(process.argv[2]!).json();
 const assistants = data.messages.filter((m: { type?: string }) => m.type === "assistant");
 const text = (m: { content?: { type?: string; text?: string }[] }) =>
   (m.content ?? []).filter((part) => part.type === "text").map((part) => String(part.text ?? "")).join("\n");
 const last = assistants.length > 0 ? text(assistants[assistants.length - 1]!) : "";
 const first = assistants.length > 0 ? text(assistants[0]!) : "";
-const firstOk = first.trim() === "CLEAN_OK" ? 1 : 0;
-const lastHasPromise = last.includes("ZZ_DONE_9F3") ? 1 : 0;
+const firstOk = promiseHit(first, "CLEAN_OK") && !promiseHit(first, "ZZ_DONE_9F3") ? 1 : 0;
+const lastHasPromise = promiseHit(last, "ZZ_DONE_9F3") ? 1 : 0;
 console.log(assistants.length, firstOk, lastHasPromise);
 TS
 counts=$(cd "$WORK" && bun count.ts "$WORK/session.json")

@@ -33,7 +33,7 @@ RALPH max=5 <task>
 - promise 是 assistant 正文最后三个非空行之一的整行内容；出现 promise 后，可选 `verify` 命令还须退出码为 0。
 - 你发新消息时循环暂停，不抢跑。
 - `/ralph-cancel` 清理状态。
-- 每步一行日志，跑完可以只看日志复原轨迹。
+- 每步一行日志，跑完可以只看日志复原决策顺序；任务正文与 verify 命令仍留在会话记录里。
 
 ## 安装（预发布）
 
@@ -64,7 +64,7 @@ flowchart LR
 1. 没有 `session.idle`。回合结束信号是 `session.execution.succeeded`。
 2. `ctx.session.context()` 收扁平入参 `{ sessionID }`，不是 V1 client 的嵌套 path。
 3. assistant 的正文与 reasoning 在 `content[]` 里混排，只有 `type === "text"` 可参与判定。
-4. `ctx.session.synthetic` 发出的消息不会出现在 user 列表里，因此插话以 `session.execution.interrupted` 事件为准，新 user message id 作兜底。
+4. `ctx.session.synthetic` 发出的消息不会出现在 user 列表里，因此插话以 `session.execution.interrupted` 事件为准，新 user message id 作兜底；`prompt` 兜底发出的消息会出现在 user 列表，循环靠自己附加的标记识别。
 
 ## 开发
 

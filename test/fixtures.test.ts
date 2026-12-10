@@ -47,6 +47,17 @@ describe("recorded host traces", () => {
       expect(event.durable).toBeUndefined();
     }
   });
+  test("the P8 trace records prompt text as a user message with its own id", () => {
+    const events = load("test/fixtures/p8-prompt-visibility.jsonl");
+    expect(events.length).toBe(2);
+    expect(events[0]?.kind).toBe("prompt-call");
+    expect(events[0]?.payload.call).toBe("ok");
+    expect(events[1]?.kind).toBe("context");
+    const users = events[1]?.payload.users as { id: string; text: string }[];
+    expect(users.some((user) => user.text === "PROBE_MARKER_7F3A")).toBe(true);
+    expect(new Set(users.map((user) => user.id)).size).toBe(users.length);
+    expect(events[1]?.payload.types).toContain("user");
+  });
   test("the P7 trace keeps seq monotonic across two processes", () => {
     const events = load("test/fixtures/p7-seq-restart.jsonl");
     expect(events.length).toBe(8);

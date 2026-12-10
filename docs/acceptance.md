@@ -13,6 +13,7 @@ One row per invariant, probe and milestone sub-item. Behaviour requirements R1â€
 | P5 | Storage surface, scan form, persistence and cleanup measured | `docs/probes/p5-storage.md` | Locked |
 | P6 | App version, loader depth, context payload and synthetic visibility measured | `docs/probes/p6-app-context.md` | Locked |
 | P7 | `durable.seq` continued across a second process | `docs/probes/p7-seq-restart.md` | Locked |
+| P8 | Prompt fallback text appears as a user message with a distinct id | `docs/probes/p8-prompt-visibility.md`, `test/fixtures/p8-prompt-visibility.jsonl` | Locked |
 | E3 | The oracle agrees on the overlap and pins the intended divergence | `test/oracle/compare.test.ts` | Locked |
 | I2 | Duplicate seq and replayed message id never produce a second send; a rejected prefix is consumed once | `test/loop.test.ts` | Locked |
 | I4 | Reasoning text never completes a run | `test/judge.test.ts`, `test/fixtures/m1/done.json` | Locked |

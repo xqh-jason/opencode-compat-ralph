@@ -1,0 +1,2 @@
+{"ts":"2026-12-10T00:58:10.142Z","kind":"prompt-call","payload":{"sid":"ses_da28aeb08ffeaTkwT4T0KV7Rt7","call":"ok","turn":0}}
+{"ts":"2026-12-10T00:58:12.484Z","kind":"context","payload":{"sid":"ses_da28aeb08ffeaTkwT4T0KV7Rt7","users":[{"id":"msg_25d751606001ltr51RKrhXehlk","text":"Reply with exactly: OK"},{"id":"msg_25d752d59001ezZs9wXuCklbgZ","text":"PROBE_MARKER_7F3A"}],"types":["user","assistant","idle","user","assistant","idle"]}}

@@ -33,7 +33,7 @@ RALPH max=5 <task>
 - The loop stops when the promise is the entire content of one of the last three non-empty lines of the assistant's text; after the promise appears, an optional `verify` command must also exit 0.
 - Typing a new message pauses the loop instead of fighting you for the turn.
 - `/ralph-cancel` clears the state.
-- Every step logs one line, so a finished run can be reconstructed from the log alone.
+- Every step logs one line, so the decision sequence of a finished run can be reconstructed from the log alone; the task text and verify command stay in the session record.
 
 ## Install (pre-release)
 
@@ -64,7 +64,7 @@ These were measured on OpenCode 2.4.5 and are re-checked on every upgrade:
 1. There is no `session.idle`. A turn ends with `session.execution.succeeded`.
 2. `ctx.session.context()` takes a flat `{ sessionID }`, not the V1 client's nested path.
 3. Assistant text and reasoning are interleaved in `content[]`; only `type === "text"` may be judged.
-4. Messages sent with `ctx.session.synthetic` never show up in the user list, so interruption is detected by `session.execution.interrupted`, with a new user message id as the fallback.
+4. Messages sent with `ctx.session.synthetic` never show up in the user list, so interruption is detected by `session.execution.interrupted`, with a new user message id as the fallback. The `prompt` fallback does show up as a user message; the loop recognizes its own text by the hint it appends.
 
 ## Development
 
